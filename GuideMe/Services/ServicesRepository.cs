@@ -8,7 +8,7 @@ namespace GuideMe.Services;
 public class ServicesRepository
 {
     private const string DefaultOwnerId = "demo-user";
-    private const int FreePhotosLimit = 2;
+    private const int FreeImagesLimit = 2;
 
     private readonly string _filePath;
     private readonly object _lock = new();
@@ -123,14 +123,15 @@ public class ServicesRepository
                 return (null, "На безкоштовному тарифі можна розмістити лише 1 послугу. Перейдіть на тариф Pro для публікації додаткових послуг.");
             }
 
-            var photos = (request.Photos ?? [])
+            var rawImages = request.Images ?? request.Photos ?? [];
+            var images = rawImages
                 .Where(p => !string.IsNullOrWhiteSpace(p))
                 .Select(p => p.Trim())
                 .ToList();
 
-            if (!request.IsPro && photos.Count > FreePhotosLimit)
+            if (!request.IsPro && images.Count > FreeImagesLimit)
             {
-                photos = photos.Take(FreePhotosLimit).ToList();
+                images = images.Take(FreeImagesLimit).ToList();
             }
 
             var address = string.IsNullOrWhiteSpace(request.Address) ? null : request.Address.Trim();
@@ -138,7 +139,7 @@ public class ServicesRepository
             string? googleMapsUrl = null;
             SocialLinks? socialLinks = null;
             string? schedule = null;
-            List<string>? certificates = null;
+            List<string> certificates = [];
             string? promoText = null;
 
             if (request.IsPro)
@@ -151,16 +152,23 @@ public class ServicesRepository
 
                 if (request.SocialLinks is not null)
                 {
-                    socialLinks = new SocialLinks
+                    var telegram = string.IsNullOrWhiteSpace(request.SocialLinks.Telegram) ? null : request.SocialLinks.Telegram.Trim();
+                    var instagram = string.IsNullOrWhiteSpace(request.SocialLinks.Instagram) ? null : request.SocialLinks.Instagram.Trim();
+                    var viber = string.IsNullOrWhiteSpace(request.SocialLinks.Viber) ? null : request.SocialLinks.Viber.Trim();
+
+                    if (telegram is not null || instagram is not null || viber is not null)
                     {
-                        Telegram = string.IsNullOrWhiteSpace(request.SocialLinks.Telegram) ? null : request.SocialLinks.Telegram.Trim(),
-                        Instagram = string.IsNullOrWhiteSpace(request.SocialLinks.Instagram) ? null : request.SocialLinks.Instagram.Trim(),
-                        Viber = string.IsNullOrWhiteSpace(request.SocialLinks.Viber) ? null : request.SocialLinks.Viber.Trim()
-                    };
+                        socialLinks = new SocialLinks
+                        {
+                            Telegram = telegram,
+                            Instagram = instagram,
+                            Viber = viber
+                        };
+                    }
                 }
 
                 schedule = string.IsNullOrWhiteSpace(request.Schedule) ? null : request.Schedule.Trim();
-                certificates = request.Certificates?
+                certificates = (request.Certificates ?? [])
                     .Where(c => !string.IsNullOrWhiteSpace(c))
                     .Select(c => c.Trim())
                     .ToList();
@@ -181,14 +189,14 @@ public class ServicesRepository
                 PriceFrom = request.PriceFrom,
                 PriceTo = request.PriceTo,
                 Phone = request.Phone?.Trim() ?? string.Empty,
-                Description = request.Description?.Trim() ?? string.Empty,
-                Photos = photos,
-                IsPro = request.IsPro,
-                GoogleMapsUrl = googleMapsUrl,
                 SocialLinks = socialLinks,
                 Schedule = schedule,
+                Description = request.Description?.Trim() ?? string.Empty,
+                Images = images,
                 Certificates = certificates,
+                GoogleMapsUrl = googleMapsUrl,
                 PromoText = promoText,
+                IsPro = request.IsPro,
                 ViewsCount = 0,
                 Rating = 0,
                 ReviewsCount = 0,
@@ -240,7 +248,7 @@ public class ServicesRepository
                 AuthorName = request.AuthorName!.Trim(),
                 Rating = request.Rating,
                 Comment = request.Comment!.Trim(),
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd")
             };
 
             service.Reviews.Add(review);
@@ -318,7 +326,8 @@ public class ServicesRepository
 
             foreach (var service in _services)
             {
-                service.Photos ??= [];
+                service.Images ??= [];
+                service.Certificates ??= [];
                 service.Reviews ??= [];
             }
         }
@@ -359,10 +368,6 @@ public class ServicesRepository
             PriceFrom = source.PriceFrom,
             PriceTo = source.PriceTo,
             Phone = source.Phone,
-            Description = source.Description,
-            Photos = [.. (source.Photos ?? [])],
-            IsPro = source.IsPro,
-            GoogleMapsUrl = source.GoogleMapsUrl,
             SocialLinks = source.SocialLinks is null
                 ? null
                 : new SocialLinks
@@ -372,8 +377,12 @@ public class ServicesRepository
                     Viber = source.SocialLinks.Viber
                 },
             Schedule = source.Schedule,
-            Certificates = source.Certificates is null ? null : [.. source.Certificates],
+            Description = source.Description,
+            Images = [.. (source.Images ?? [])],
+            Certificates = [.. (source.Certificates ?? [])],
+            GoogleMapsUrl = source.GoogleMapsUrl,
             PromoText = source.PromoText,
+            IsPro = source.IsPro,
             ViewsCount = source.ViewsCount,
             Rating = source.Rating,
             ReviewsCount = source.ReviewsCount,

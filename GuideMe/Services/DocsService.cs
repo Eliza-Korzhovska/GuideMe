@@ -29,7 +29,7 @@ public class DocsService
             Id = category.Id,
             Title = category.Title,
             Description = category.Description,
-            Items = (category.Items ?? []).Select(item => new DocScenarioDto
+            Items = GetCategoryScenarios(category).Select(item => new DocScenarioDto
             {
                 Id = item.Id,
                 Title = item.Title,
@@ -49,7 +49,7 @@ public class DocsService
 
         var data = LoadData();
         var scenario = data.Categories
-            .SelectMany(c => c.Items ?? [])
+            .SelectMany(GetCategoryScenarios)
             .FirstOrDefault(s => string.Equals(s.Id, request.ScenarioId.Trim(), StringComparison.OrdinalIgnoreCase));
 
         if (scenario is null)
@@ -69,6 +69,30 @@ public class DocsService
             }
         }
 
+        var selectedRoute = SelectBaseRoute(scenario, answers);
+        if (selectedRoute is null)
+        {
+            return null;
+        }
+
+        var result = CloneRoute(selectedRoute);
+        ApplyModifiers(result, scenario.Modifiers, answers);
+
+        return result;
+    }
+
+    private static IEnumerable<DocScenario> GetCategoryScenarios(DocCategory category)
+    {
+        if (category.Items is { Count: > 0 })
+        {
+            return category.Items;
+        }
+
+        return category.Scenarios ?? [];
+    }
+
+    private static DocRoute? SelectBaseRoute(DocScenario scenario, Dictionary<string, string> answers)
+    {
         var routes = scenario.Routes ?? [];
         var matchingEntries = routes
             .Where(entry => entry.Conditions is { Count: > 0 } && MatchesAllConditions(entry.Conditions, answers))
@@ -84,10 +108,82 @@ public class DocsService
             return matched.Route;
         }
 
-        return scenario.DefaultRoute
+        return scenario.BaseRoute
+            ?? scenario.DefaultRoute
             ?? routes.FirstOrDefault(r => r.IsDefault)?.Route
             ?? routes.FirstOrDefault(r => r.Conditions is null || r.Conditions.Count == 0)?.Route
             ?? routes.FirstOrDefault()?.Route;
+    }
+
+    private static void ApplyModifiers(
+        DocRoute route,
+        Dictionary<string, RouteModifier>? modifiers,
+        Dictionary<string, string> answers)
+    {
+        if (modifiers is null || modifiers.Count == 0 || answers.Count == 0)
+        {
+            return;
+        }
+
+        var lookup = new Dictionary<string, RouteModifier>(modifiers, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var (questionId, answerValue) in answers)
+        {
+            var key = $"{questionId}:{answerValue}";
+            if (!lookup.TryGetValue(key, out var modifier))
+            {
+                continue;
+            }
+
+            if (!string.IsNullOrWhiteSpace(modifier.StatusAppend))
+            {
+                var appendText = modifier.StatusAppend.Trim();
+                route.Status = string.IsNullOrWhiteSpace(route.Status)
+                    ? appendText
+                    : $"{route.Status.TrimEnd()} {appendText}";
+            }
+
+            if (modifier.ExtraSteps is { Count: > 0 })
+            {
+                route.Steps.AddRange(modifier.ExtraSteps.Where(s => !string.IsNullOrWhiteSpace(s)));
+            }
+
+            if (modifier.ExtraDocuments is { Count: > 0 })
+            {
+                route.Documents.AddRange(modifier.ExtraDocuments.Where(d => !string.IsNullOrWhiteSpace(d)));
+            }
+
+            if (modifier.ExtraMistakes is { Count: > 0 })
+            {
+                route.Mistakes.AddRange(modifier.ExtraMistakes.Where(m => !string.IsNullOrWhiteSpace(m)));
+            }
+        }
+    }
+
+    private static DocRoute CloneRoute(DocRoute source)
+    {
+        return new DocRoute
+        {
+            Title = source.Title,
+            Status = source.Status,
+            Disclaimer = source.Disclaimer,
+            Steps = [.. (source.Steps ?? [])],
+            Documents = [.. (source.Documents ?? [])],
+            Locations = (source.Locations ?? []).Select(l => new DocLocation
+            {
+                Name = l.Name,
+                Address = l.Address,
+                Schedule = l.Schedule
+            }).ToList(),
+            Mistakes = [.. (source.Mistakes ?? [])],
+            Sources = (source.Sources ?? []).Select(s => new DocSource
+            {
+                Name = s.Name,
+                Url = s.Url
+            }).ToList(),
+            BridgeToBusiness = source.BridgeToBusiness,
+            BridgeText = source.BridgeText
+        };
     }
 
     private static bool MatchesAllConditions(Dictionary<string, string> conditions, Dictionary<string, string> answers)

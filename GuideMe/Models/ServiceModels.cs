@@ -1,9 +1,16 @@
-﻿namespace GuideMe.Models;
+﻿using System.Text.Json.Serialization;
+
+namespace GuideMe.Models;
 
 public class SocialLinks
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Telegram { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Instagram { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Viber { get; set; }
 }
 
@@ -21,14 +28,14 @@ public class ServiceItem
     public decimal PriceFrom { get; set; }
     public decimal? PriceTo { get; set; }
     public string Phone { get; set; } = string.Empty;
-    public string Description { get; set; } = string.Empty;
-    public List<string> Photos { get; set; } = [];
-    public bool IsPro { get; set; }
-    public string? GoogleMapsUrl { get; set; }
     public SocialLinks? SocialLinks { get; set; }
     public string? Schedule { get; set; }
-    public List<string>? Certificates { get; set; }
+    public string Description { get; set; } = string.Empty;
+    public List<string> Images { get; set; } = [];
+    public List<string> Certificates { get; set; } = [];
+    public string? GoogleMapsUrl { get; set; }
     public string? PromoText { get; set; }
+    public bool IsPro { get; set; }
     public int ViewsCount { get; set; }
     public double Rating { get; set; }
     public int ReviewsCount { get; set; }
@@ -49,6 +56,7 @@ public class CreateServiceRequest
     public decimal? PriceTo { get; set; }
     public string? Phone { get; set; }
     public string? Description { get; set; }
+    public List<string>? Images { get; set; }
     public List<string>? Photos { get; set; }
     public bool IsPro { get; set; }
     public string? GoogleMapsUrl { get; set; }

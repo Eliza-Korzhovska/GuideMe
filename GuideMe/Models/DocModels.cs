@@ -11,6 +11,7 @@ public class DocCategory
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public List<DocScenario> Items { get; set; } = [];
+    public List<DocScenario>? Scenarios { get; set; }
 }
 
 public class DocScenario
@@ -20,8 +21,18 @@ public class DocScenario
     public string Description { get; set; } = string.Empty;
     public bool IsActive { get; set; }
     public List<DocQuestion> Questions { get; set; } = [];
-    public List<DocRouteEntry> Routes { get; set; } = [];
+    public DocRoute? BaseRoute { get; set; }
     public DocRoute? DefaultRoute { get; set; }
+    public List<DocRouteEntry> Routes { get; set; } = [];
+    public Dictionary<string, RouteModifier> Modifiers { get; set; } = [];
+}
+
+public class RouteModifier
+{
+    public string StatusAppend { get; set; } = string.Empty;
+    public List<string> ExtraSteps { get; set; } = [];
+    public List<string> ExtraDocuments { get; set; } = [];
+    public List<string> ExtraMistakes { get; set; } = [];
 }
 
 public class DocCategoryDto
@@ -43,6 +54,7 @@ public class DocScenarioDto
 
 public class DocQuestion
 {
+    public string Id { get; set; } = string.Empty;
     public string Key { get; set; } = string.Empty;
     public string Text { get; set; } = string.Empty;
     public List<DocQuestionOption> Options { get; set; } = [];
@@ -70,6 +82,7 @@ public class DocRouteEntry
 public class DocRoute
 {
     public string Title { get; set; } = string.Empty;
+    public string? Status { get; set; }
     public string Disclaimer { get; set; } = string.Empty;
     public List<string> Steps { get; set; } = [];
     public List<string> Documents { get; set; } = [];
