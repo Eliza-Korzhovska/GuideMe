@@ -238,8 +238,10 @@ button, input, select, textarea {
 
 /* Hero Banner */
 .hero-banner {
+  position: relative;
+  overflow: hidden;
   background: linear-gradient(135deg, #FBF8F6 0%, #F4E8E5 58%, #E8D5D5 100%);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid rgba(197, 155, 87, 0.34);
   border-radius: var(--radius-xl);
   padding: 22px 18px;
   margin-bottom: 22px;
@@ -249,12 +251,26 @@ button, input, select, textarea {
   align-items: center;
 }
 
+.hero-banner::before {
+  content: "";
+  position: absolute;
+  top: -70px;
+  right: -60px;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(243, 230, 206, 0.55) 0%, rgba(243, 230, 206, 0) 72%);
+  pointer-events: none;
+}
+
 .hero-kicker {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   padding: 5px 12px;
   border-radius: var(--radius-pill);
   background-color: var(--bg-white);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid rgba(197, 155, 87, 0.42);
   font-size: 0.8rem;
   font-weight: 700;
   color: var(--burgundy-dark);
@@ -1581,4 +1597,62 @@ select.select.sr-only {
   color: var(--ok-text);
   font-size: 0.78rem;
   font-weight: 700;
+}
+
+/* Delicate New Year / Winter Season Accents (Muted Burgundy, Cream & Champagne Gold) */
+.site-header {
+  border-bottom-color: rgba(197, 155, 87, 0.3);
+}
+
+.brand-mark {
+  box-shadow: 0 0 0 2px rgba(197, 155, 87, 0.28);
+}
+
+.winter-snow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 800;
+}
+
+.snow-flake {
+  position: absolute;
+  top: -16px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #FFFFFF 35%, rgba(232, 213, 213, 0.8) 100%);
+  box-shadow: 0 0 6px rgba(197, 155, 87, 0.32);
+  opacity: 0.75;
+  animation: snowFall linear infinite;
+}
+
+.snow-flake.f1 { left: 6%;  width: 6px; height: 6px; animation-duration: 13s; animation-delay: -2s; }
+.snow-flake.f2 { left: 15%; width: 8px; height: 8px; animation-duration: 17s; animation-delay: -9s; opacity: 0.6; }
+.snow-flake.f3 { left: 26%; width: 5px; height: 5px; animation-duration: 12s; animation-delay: -5s; }
+.snow-flake.f4 { left: 37%; width: 7px; height: 7px; animation-duration: 16s; animation-delay: -11s; background: radial-gradient(circle, #F3E6CE 35%, rgba(197, 155, 87, 0.35) 100%); }
+.snow-flake.f5 { left: 48%; width: 6px; height: 6px; animation-duration: 14s; animation-delay: -4s; }
+.snow-flake.f6 { left: 59%; width: 8px; height: 8px; animation-duration: 18s; animation-delay: -7s; opacity: 0.65; }
+.snow-flake.f7 { left: 69%; width: 5px; height: 5px; animation-duration: 11s; animation-delay: -1s; }
+.snow-flake.f8 { left: 79%; width: 7px; height: 7px; animation-duration: 15s; animation-delay: -10s; background: radial-gradient(circle, #F3E6CE 35%, rgba(197, 155, 87, 0.35) 100%); }
+.snow-flake.f9 { left: 88%; width: 6px; height: 6px; animation-duration: 13.5s; animation-delay: -6s; }
+.snow-flake.f10 { left: 95%; width: 7px; height: 7px; animation-duration: 16.5s; animation-delay: -3s; }
+
+@keyframes snowFall {
+  0% {
+    transform: translate3d(0, -16px, 0);
+  }
+  50% {
+    transform: translate3d(14px, 50vh, 0);
+  }
+  100% {
+    transform: translate3d(-10px, 105vh, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .winter-snow {
+    display: none;
+  }
 }

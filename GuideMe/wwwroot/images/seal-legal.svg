@@ -14,6 +14,11 @@
   <ellipse cx="110" cy="84" rx="14" ry="10" fill="#F4E8E5"/>
   <ellipse cx="110" cy="79" rx="6" ry="4" fill="#30282A"/>
   <path d="M110 83V88M104 88C107 91 109 90 110 88C111 90 113 91 116 88" stroke="#30282A" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M74 34C82 8 118 2 142 18C152 24 156 34 152 42" fill="#80505A" stroke="#30282A" stroke-width="2.6" stroke-linejoin="round"/>
+  <rect x="68" y="28" width="84" height="14" rx="7" fill="#FFFDFB" stroke="#30282A" stroke-width="2.6"/>
+  <circle cx="154" cy="40" r="7.5" fill="#FFFDFB" stroke="#30282A" stroke-width="2.4"/>
+  <path d="M40 50V64M33.9 53.5L46.1 60.5M46.1 53.5L33.9 60.5" stroke="#C59B57" stroke-width="2" stroke-linecap="round" stroke-opacity="0.75"/>
+  <path d="M178 66V78M172.8 69L183.2 75M183.2 69L172.8 75" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-opacity="0.85"/>
   <path d="M62 150H158L166 182H54L62 150Z" fill="#A36D75" stroke="#30282A" stroke-width="2.8"/>
   <rect x="98" y="160" width="24" height="10" rx="3" fill="#FBF8F6"/>
 </svg>

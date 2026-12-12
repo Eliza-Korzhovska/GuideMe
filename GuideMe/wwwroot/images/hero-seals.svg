@@ -2,8 +2,14 @@
   <path d="M58 278C26 220 42 126 108 76C174 26 286 14 358 64C430 114 442 222 394 286C346 350 90 336 58 278Z" fill="#E8D5D5" fill-opacity="0.72"/>
   <path d="M128 312C94 266 118 164 186 118C254 72 356 84 398 152C440 220 402 316 320 334C238 352 162 358 128 312Z" fill="#F4E8E5"/>
   <circle cx="96" cy="110" r="6" fill="#C49BA0"/>
-  <circle cx="386" cy="96" r="8" fill="#A36D75" fill-opacity="0.45"/>
-  <path d="M358 58L363 70L375 75L363 80L358 92L353 80L341 75L353 70Z" fill="#80505A" fill-opacity="0.5"/>
+  <circle cx="386" cy="96" r="7" fill="#C59B57" fill-opacity="0.55"/>
+  <path d="M358 52L363 64L375 69L363 74L358 86L353 74L341 69L353 64Z" fill="#C59B57" fill-opacity="0.72"/>
+  <path d="M72 152L75.5 160.5L84 164L75.5 167.5L72 176L68.5 167.5L60 164L68.5 160.5Z" fill="#C59B57" fill-opacity="0.55"/>
+  <g stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.9">
+    <path d="M404 148V172M393.6 154L414.4 166M414.4 154L393.6 166"/>
+    <path d="M98 70V88M90.2 74.5L105.8 83.5M105.8 74.5L90.2 83.5"/>
+    <path d="M424 236V252M417 240L431 248M431 240L417 248"/>
+  </g>
   <g>
     <path d="M174 328C174 236 210 184 276 184C342 184 382 236 382 328H174Z" fill="#30282A"/>
     <path d="M244 196L278 268L312 196H244Z" fill="#FFFFFF"/>
@@ -23,6 +29,11 @@
     <ellipse cx="278" cy="152" rx="22" ry="15" fill="#F4E8E5"/>
     <ellipse cx="278" cy="145" rx="9" ry="6" fill="#30282A"/>
     <path d="M278 151V159M268 158C272 163 276 162 278 159C280 162 284 163 288 158" stroke="#30282A" stroke-width="2.8" stroke-linecap="round"/>
+    <!-- Festive New Year hat on business seal -->
+    <path d="M226 78C236 32 284 16 326 38C344 48 352 66 346 82" fill="#80505A" stroke="#30282A" stroke-width="3.2" stroke-linejoin="round"/>
+    <rect x="216" y="68" width="124" height="20" rx="10" fill="#FFFDFB" stroke="#30282A" stroke-width="3.2"/>
+    <circle cx="348" cy="82" r="11" fill="#FFFDFB" stroke="#30282A" stroke-width="3"/>
+    <circle cx="242" cy="78" r="3" fill="#C59B57"/>
     <path d="M352 248C374 252 388 272 378 294C370 308 346 306 336 292" fill="#FFFDFB" stroke="#30282A" stroke-width="3.5" stroke-linecap="round"/>
     <g transform="translate(292, 224) rotate(-8)">
       <rect x="0" y="0" width="84" height="102" rx="10" fill="#A36D75" stroke="#30282A" stroke-width="3.2"/>
@@ -45,6 +56,12 @@
     <ellipse cx="144" cy="206" rx="17" ry="12" fill="#F4E8E5"/>
     <ellipse cx="144" cy="200" rx="7.5" ry="5" fill="#30282A"/>
     <path d="M144 205V211M135 210C139 216 143 215 144 211C145 215 149 216 153 210" stroke="#30282A" stroke-width="2.6" stroke-linecap="round"/>
+    <!-- Cozy winter scarf & hat on little seal -->
+    <path d="M98 230C114 246 174 246 190 230L194 248C174 264 114 264 94 248L98 230Z" fill="#80505A" stroke="#30282A" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M110 248L102 280L122 282L126 250Z" fill="#A36D75" stroke="#30282A" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M100 152C104 114 146 102 180 124C194 134 198 148 192 160" fill="#80505A" stroke="#30282A" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="92" y="144" width="104" height="17" rx="8.5" fill="#FFFDFB" stroke="#30282A" stroke-width="3"/>
+    <circle cx="192" cy="158" r="9.5" fill="#FFFDFB" stroke="#30282A" stroke-width="2.8"/>
     <path d="M74 268C52 252 46 232 60 222C74 214 90 236 94 256" fill="#FFFDFB" stroke="#30282A" stroke-width="3.5" stroke-linecap="round"/>
     <g transform="translate(154, 232) rotate(10)">
       <rect x="0" y="0" width="50" height="82" rx="10" fill="#542C35" stroke="#30282A" stroke-width="3"/>
