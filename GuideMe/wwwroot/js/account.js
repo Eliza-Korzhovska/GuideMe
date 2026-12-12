@@ -1,4 +1,4 @@
-import { api, closeModal, escapeHtml, formatServicePrice, loadDictionaries, openModal, showToast } from './api.js';
+import { api, closeModal, enhanceCustomSelects, escapeHtml, formatServicePrice, loadDictionaries, openModal, showToast } from './api.js';
 
 const ACCOUNT_KEY = 'guideme_account_v1';
 const FAVORITES_KEY = 'guideme_favorites_v1';
@@ -81,7 +81,8 @@ export async function openAccountModal(defaultTab = 'profile', defaultRole = 're
   if (!user) {
     renderAuthModal(defaultRole === 'business' ? 'register' : 'login', defaultRole);
   } else {
-    renderProfileModal(user, defaultTab);
+    closeModal();
+    window.dispatchEvent(new CustomEvent('guideme:open-profile', { detail: defaultTab }));
   }
 }
 
@@ -178,154 +179,222 @@ function renderAuthModal(mode = 'login', selectedRole = 'resident') {
   });
 }
 
-async function renderProfileModal(user, activeTab = 'profile') {
-  const favIds = getFavoriteIds();
-  const savedRoutes = getSavedDocRoutes();
-  let favServices = [];
-  if (activeTab === 'favorites' && favIds.length) {
+export function initAccountModule(containerEl) {
+  const profileState = {
+    activeTab: 'profile',
+    favServices: [],
+    loadingFavs: false
+  };
+
+  async function refreshFavorites() {
+    const favIds = getFavoriteIds();
+    if (!favIds.length) {
+      profileState.favServices = [];
+      return;
+    }
+    profileState.loadingFavs = true;
+    renderPage();
     try {
       const res = await api.getServices({});
       const all = Array.isArray(res) ? res : (res?.services || []);
-      favServices = all.filter((s) => favIds.includes(s.id));
+      profileState.favServices = all.filter((s) => favIds.includes(s.id));
     } catch {
-      favServices = [];
+      profileState.favServices = [];
+    } finally {
+      profileState.loadingFavs = false;
+      renderPage();
     }
   }
 
-  openModal(`
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-      <div>
-        <span class="badge">${user.role === 'business' ? 'Підприємець' : 'Мешканець'}</span>
-        <h2 style="font-size: 1.4rem; margin-top: 4px;">${escapeHtml(user.name)}</h2>
+  async function renderPage() {
+    const user = getAccount();
+    if (!user) {
+      containerEl.innerHTML = '';
+      return;
+    }
+
+    const dicts = await loadDictionaries();
+    if (dicts.districts?.length) cachedDistricts = dicts.districts;
+
+    const favIds = getFavoriteIds();
+    const savedRoutes = getSavedDocRoutes();
+    const activeTab = profileState.activeTab;
+
+    containerEl.innerHTML = `
+      <div class="section-top">
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; flex: 1 1 240px;">
+          <button type="button" class="btn btn-soft btn-sm" id="prof-back-btn">← Назад</button>
+          <div style="min-width: 0; flex: 1 1 180px;">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <h2 style="font-size: 1.45rem;">${escapeHtml(user.name)}</h2>
+              <span class="badge">${user.role === 'business' ? 'Підприємець' : 'Мешканець'}</span>
+            </div>
+            <p style="font-size: 0.88rem; color: var(--text-secondary);">Особистий кабінет, обрані послуги та збережені маршрути</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-danger btn-sm" id="acc-logout-btn">Вийти з акаунта</button>
       </div>
-      <button type="button" class="btn btn-soft btn-sm" data-close-modal>✕</button>
-    </div>
 
-    <div class="acc-tabs">
-      <button type="button" class="nav-tab ${activeTab === 'profile' ? 'active' : ''}" data-prof-tab="profile">Профіль</button>
-      <button type="button" class="nav-tab ${activeTab === 'favorites' ? 'active' : ''}" data-prof-tab="favorites">Обране (${favIds.length})</button>
-      <button type="button" class="nav-tab ${activeTab === 'routes' ? 'active' : ''}" data-prof-tab="routes">Маршрути (${savedRoutes.length})</button>
-    </div>
-
-    ${activeTab === 'profile' ? `
-      <form id="acc-profile-form" style="display: flex; flex-direction: column; gap: 12px;">
-        <div class="form-grid-2">
-          <div class="field">
-            <label class="field-label" for="prof-name">Ім'я *</label>
-            <input id="prof-name" type="text" required class="input" value="${escapeHtml(user.name)}" />
-          </div>
-          <div class="field">
-            <label class="field-label" for="prof-contact">Email або телефон *</label>
-            <input id="prof-contact" type="text" required class="input" value="${escapeHtml(user.contact || '')}" />
-          </div>
+      <article class="surface" style="max-width: 820px; margin: 0 auto;">
+        <div class="acc-tabs">
+          <button type="button" class="nav-tab ${activeTab === 'profile' ? 'active' : ''}" data-prof-tab="profile">Профіль</button>
+          <button type="button" class="nav-tab ${activeTab === 'favorites' ? 'active' : ''}" data-prof-tab="favorites">Обране (${favIds.length})</button>
+          <button type="button" class="nav-tab ${activeTab === 'routes' ? 'active' : ''}" data-prof-tab="routes">Маршрути (${savedRoutes.length})</button>
         </div>
 
-        <div class="form-grid-2">
-          <div class="field">
-            <label class="field-label" for="prof-role">Роль на платформі</label>
-            <select id="prof-role" class="select">
-              <option value="resident" ${user.role === 'resident' ? 'selected' : ''}>Мешканець</option>
-              <option value="business" ${user.role === 'business' ? 'selected' : ''}>Підприємець</option>
-            </select>
-          </div>
-          <div class="field">
-            <label class="field-label" for="prof-district">Район Житомира</label>
-            <select id="prof-district" class="select">
-              ${cachedDistricts.map((d) => `<option value="${escapeHtml(d)}" ${user.district === d ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}
-            </select>
-          </div>
-        </div>
-
-        <div class="field">
-          <label class="field-label" for="prof-biz">Назва бізнесу (для ролі підприємця)</label>
-          <input id="prof-biz" type="text" class="input" value="${escapeHtml(user.businessName || '')}" placeholder="Необов'язково для мешканця" />
-        </div>
-
-        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 6px;">
-          <button type="submit" class="btn btn-primary">Зберегти профіль</button>
-          <button type="button" class="btn btn-danger" id="acc-logout-btn">Вийти з акаунта</button>
-        </div>
-      </form>
-    ` : ''}
-
-    ${activeTab === 'favorites' ? `
-      <div style="display: flex; flex-direction: column; gap: 10px;">
-        ${favServices.length ? favServices.map((svc) => `
-          <div class="pub-row">
-            <div style="flex: 1;">
-              <strong>${escapeHtml(svc.title)}</strong>
-              <div style="font-size: 0.84rem; color: var(--text-secondary);">
-                ${escapeHtml(svc.businessName)} · ${escapeHtml(svc.district || 'Житомир')} · <strong>${escapeHtml(formatServicePrice(svc))}</strong>
+        ${activeTab === 'profile' ? `
+          <form id="acc-profile-form" style="display: flex; flex-direction: column; gap: 14px;">
+            <div class="form-grid-2">
+              <div class="field">
+                <label class="field-label" for="prof-name">Ім'я *</label>
+                <input id="prof-name" type="text" required class="input" value="${escapeHtml(user.name)}" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="prof-contact">Email або телефон *</label>
+                <input id="prof-contact" type="text" required class="input" value="${escapeHtml(user.contact || '')}" />
               </div>
             </div>
-            <div style="display: flex; gap: 6px;">
-              <button type="button" class="btn btn-primary btn-sm" data-open-fav="${escapeHtml(svc.id)}">Переглянути</button>
-              <button type="button" class="btn btn-danger btn-sm" data-remove-fav="${escapeHtml(svc.id)}">✕</button>
-            </div>
-          </div>
-        `).join('') : `<p style="color: var(--text-secondary);">У списку обраного поки порожньо. Натисніть сердечко на будь-якій послузі, щоб зберегти її сюди.</p>`}
-      </div>
-    ` : ''}
 
-    ${activeTab === 'routes' ? `
-      <div style="display: flex; flex-direction: column; gap: 10px;">
-        ${savedRoutes.length ? savedRoutes.map((r) => `
-          <div class="pub-row">
-            <div>
-              <strong>${escapeHtml(r.title)}</strong>
-              <div style="font-size: 0.84rem; color: var(--text-secondary);">
-                Виконано кроків: ${r.stepsDone} · Підготовлено документів: ${r.docsDone}
+            <div class="form-grid-2">
+              <div class="field">
+                <label class="field-label" for="prof-role">Роль на платформі</label>
+                <select id="prof-role" class="select">
+                  <option value="resident" ${user.role === 'resident' ? 'selected' : ''}>Мешканець</option>
+                  <option value="business" ${user.role === 'business' ? 'selected' : ''}>Підприємець</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="prof-district">Район Житомира</label>
+                <select id="prof-district" class="select">
+                  ${cachedDistricts.map((d) => `<option value="${escapeHtml(d)}" ${user.district === d ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}
+                </select>
               </div>
             </div>
-            <button type="button" class="btn btn-soft btn-sm" data-open-route="${escapeHtml(r.id)}">Відкрити</button>
+
+            <div class="field">
+              <label class="field-label" for="prof-biz">Назва бізнесу (для ролі підприємця)</label>
+              <input id="prof-biz" type="text" class="input" value="${escapeHtml(user.businessName || '')}" placeholder="Необов'язково для мешканця" />
+            </div>
+
+            <div style="display: flex; justify-content: flex-start; margin-top: 4px;">
+              <button type="submit" class="btn btn-primary">Зберегти профіль</button>
+            </div>
+          </form>
+        ` : ''}
+
+        ${activeTab === 'favorites' ? `
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            ${profileState.loadingFavs ? `<div class="loading-box">Завантажуємо обрані послуги...</div>` : (
+              profileState.favServices.length ? profileState.favServices.map((svc) => `
+                <div class="pub-row">
+                  <div style="flex: 1;">
+                    <strong>${escapeHtml(svc.title)}</strong>
+                    <div style="font-size: 0.84rem; color: var(--text-secondary);">
+                      ${escapeHtml(svc.businessName)} · ${escapeHtml(svc.district || 'Житомир')} · <strong>${escapeHtml(formatServicePrice(svc))}</strong>
+                    </div>
+                  </div>
+                  <div style="display: flex; gap: 6px;">
+                    <button type="button" class="btn btn-primary btn-sm" data-open-fav="${escapeHtml(svc.id)}">Переглянути</button>
+                    <button type="button" class="btn btn-danger btn-sm" data-remove-fav="${escapeHtml(svc.id)}" aria-label="Видалити з обраного">✕</button>
+                  </div>
+                </div>
+              `).join('') : `<p style="color: var(--text-secondary);">У списку обраного поки порожньо. Натисніть сердечко на будь-якій послузі, щоб зберегти її сюди.</p>`
+            )}
           </div>
-        `).join('') : `<p style="color: var(--text-secondary);">Позначте кроки або документи в розділі «Документи», і ваш прогрес з'явиться тут.</p>`}
-      </div>
-    ` : ''}
-  `);
+        ` : ''}
 
-  document.querySelectorAll('[data-prof-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => renderProfileModal(user, btn.dataset.profTab));
-  });
+        ${activeTab === 'routes' ? `
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            ${savedRoutes.length ? savedRoutes.map((r) => `
+              <div class="pub-row">
+                <div>
+                  <strong>${escapeHtml(r.title)}</strong>
+                  <div style="font-size: 0.84rem; color: var(--text-secondary);">
+                    Виконано кроків: ${r.stepsDone} · Підготовлено документів: ${r.docsDone}
+                  </div>
+                </div>
+                <button type="button" class="btn btn-soft btn-sm" data-open-route="${escapeHtml(r.id)}">Відкрити</button>
+              </div>
+            `).join('') : `<p style="color: var(--text-secondary);">Позначте кроки або документи в розділі «Документи», і ваш прогрес з'явиться тут.</p>`}
+          </div>
+        ` : ''}
+      </article>
+    `;
 
-  document.getElementById('acc-logout-btn')?.addEventListener('click', () => {
-    logoutAccount();
-    closeModal();
-    showToast('Ви вийшли з акаунта.');
-  });
+    enhanceCustomSelects(containerEl);
 
-  document.getElementById('acc-profile-form')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const updated = {
-      name: document.getElementById('prof-name').value.trim(),
-      contact: document.getElementById('prof-contact').value.trim(),
-      role: document.getElementById('prof-role').value,
-      district: document.getElementById('prof-district').value,
-      businessName: document.getElementById('prof-biz').value.trim()
-    };
-    saveAccount(updated);
-    closeModal();
-    showToast('Профіль оновлено.');
-  });
-
-  document.querySelectorAll('[data-remove-fav]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      toggleFavorite(btn.dataset.removeFav);
-      renderProfileModal(user, 'favorites');
+    containerEl.querySelector('#prof-back-btn')?.addEventListener('click', () => {
+      window.dispatchEvent(new CustomEvent('guideme:close-profile'));
     });
+
+    containerEl.querySelectorAll('[data-prof-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        profileState.activeTab = btn.dataset.profTab;
+        if (profileState.activeTab === 'favorites') {
+          refreshFavorites();
+        } else {
+          renderPage();
+        }
+      });
+    });
+
+    containerEl.querySelector('#acc-logout-btn')?.addEventListener('click', () => {
+      logoutAccount();
+      showToast('Ви вийшли з акаунта.');
+    });
+
+    containerEl.querySelector('#acc-profile-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nextRole = containerEl.querySelector('#prof-role').value;
+      const updated = {
+        name: containerEl.querySelector('#prof-name').value.trim(),
+        contact: containerEl.querySelector('#prof-contact').value.trim(),
+        role: nextRole,
+        ownerId: nextRole === 'business' ? (user.ownerId || 'demo-user') : '',
+        district: containerEl.querySelector('#prof-district').value,
+        businessName: containerEl.querySelector('#prof-biz').value.trim()
+      };
+      saveAccount(updated);
+      showToast('Профіль оновлено.');
+    });
+
+    containerEl.querySelectorAll('[data-remove-fav]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        toggleFavorite(btn.dataset.removeFav);
+        refreshFavorites();
+      });
+    });
+
+    containerEl.querySelectorAll('[data-open-fav]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        window.dispatchEvent(new CustomEvent('guideme:open-service', { detail: btn.dataset.openFav }));
+      });
+    });
+
+    containerEl.querySelectorAll('[data-open-route]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        window.dispatchEvent(new CustomEvent('guideme:open-doc-route', { detail: btn.dataset.openRoute }));
+      });
+    });
+  }
+
+  window.addEventListener('guideme:enter-profile', (e) => {
+    if (e.detail) profileState.activeTab = e.detail;
+    if (profileState.activeTab === 'favorites') {
+      refreshFavorites();
+    } else {
+      renderPage();
+    }
   });
 
-  document.querySelectorAll('[data-open-fav]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      closeModal();
-      window.dispatchEvent(new CustomEvent('guideme:open-service', { detail: btn.dataset.openFav }));
-    });
+  window.addEventListener('guideme:account-changed', renderPage);
+  window.addEventListener('guideme:favorites-changed', () => {
+    if (getAccount() && profileState.activeTab === 'favorites') {
+      refreshFavorites();
+    } else if (getAccount()) {
+      renderPage();
+    }
   });
 
-  document.querySelectorAll('[data-open-route]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      closeModal();
-      window.dispatchEvent(new CustomEvent('guideme:open-doc-route', { detail: btn.dataset.openRoute }));
-    });
-  });
+  if (getAccount()) renderPage();
 }

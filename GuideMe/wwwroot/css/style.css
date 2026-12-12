@@ -233,6 +233,8 @@ button, input, select, textarea {
 
 /* Main */
 .app-main {
+  position: relative;
+  z-index: 1;
   padding: 18px 0 96px;
 }
 
@@ -1508,7 +1510,8 @@ select.select.sr-only {
 }
 
 .acc-tabs > button {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 40px;
   padding: 8px 14px;
   border: none;
@@ -1519,6 +1522,18 @@ select.select.sr-only {
   font-size: 0.9rem;
   cursor: pointer;
   transition: background-color var(--transition), color var(--transition);
+}
+
+@media (max-width: 480px) {
+  .acc-tabs {
+    gap: 4px;
+    padding: 5px;
+  }
+
+  .acc-tabs > button {
+    padding: 8px 6px;
+    font-size: 0.78rem;
+  }
 }
 
 .acc-tabs > button.active,
@@ -1732,7 +1747,7 @@ select.select.sr-only {
   inset: 0;
   pointer-events: none;
   overflow: hidden;
-  z-index: 800;
+  z-index: 0;
 }
 
 .snow-flake {

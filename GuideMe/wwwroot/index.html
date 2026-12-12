@@ -90,6 +90,7 @@
       <section id="view-docs" class="module-view active" aria-label="Модуль документів"></section>
       <section id="view-local" class="module-view" aria-label="Модуль локальних послуг" hidden></section>
       <section id="view-business" class="module-view" aria-label="Кабінет підприємця" hidden></section>
+      <section id="view-profile" class="module-view" aria-label="Профіль користувача" hidden></section>
     </div>
   </main>
 
@@ -117,18 +118,19 @@
     import { initDocsModule } from '/js/docs.js';
     import { initLocalModule } from '/js/local.js';
     import { initBusinessModule } from '/js/business.js';
-    import { getAccount, openAccountModal } from '/js/account.js';
+    import { getAccount, initAccountModule, openAccountModal } from '/js/account.js';
     import { showToast } from '/js/api.js';
 
     const existingAcc = getAccount();
     const state = {
-      role: existingAcc?.role === 'business' ? 'business' : 'resident', // 'resident' | 'business'
-      tab: 'docs'       // 'docs' | 'local' | 'business'
+      tab: existingAcc?.role === 'business' ? 'business' : 'docs' // 'docs' | 'local' | 'business' | 'profile'
     };
 
+    const heroBanner = document.getElementById('hero-banner');
     const viewDocs = document.getElementById('view-docs');
     const viewLocal = document.getElementById('view-local');
     const viewBusiness = document.getElementById('view-business');
+    const viewProfile = document.getElementById('view-profile');
     const bottomNav = document.getElementById('mobile-bottom-nav');
     const headerBusinessBtn = document.getElementById('header-business-btn');
     const accountBtn = document.getElementById('account-btn');
@@ -136,27 +138,34 @@
 
     function syncAccountButton() {
       const user = getAccount();
+      const isProfile = state.tab === 'profile';
       if (accountBtnLabel) {
         accountBtnLabel.textContent = user ? user.name.split(' ')[0] : 'Увійти';
       }
       if (accountBtn) {
-        accountBtn.classList.toggle('btn-secondary', Boolean(user));
-        accountBtn.classList.toggle('btn-primary', !user);
+        const usePrimary = !user || isProfile;
+        accountBtn.classList.toggle('btn-primary', usePrimary);
+        accountBtn.classList.toggle('btn-secondary', !usePrimary);
       }
     }
 
     function syncViews() {
-      const isBusiness = state.role === 'business';
+      const isBusiness = state.tab === 'business';
+      const isProfile = state.tab === 'profile';
       const user = getAccount();
+
+      if (heroBanner) heroBanner.hidden = isProfile;
       bottomNav.hidden = isBusiness;
 
-      viewDocs.hidden = isBusiness || state.tab !== 'docs';
-      viewLocal.hidden = isBusiness || state.tab !== 'local';
+      viewDocs.hidden = state.tab !== 'docs';
+      viewLocal.hidden = state.tab !== 'local';
       viewBusiness.hidden = !isBusiness;
+      viewProfile.hidden = !isProfile;
 
       viewDocs.classList.toggle('active', !viewDocs.hidden);
       viewLocal.classList.toggle('active', !viewLocal.hidden);
       viewBusiness.classList.toggle('active', !viewBusiness.hidden);
+      viewProfile.classList.toggle('active', !viewProfile.hidden);
 
       if (headerBusinessBtn) {
         headerBusinessBtn.hidden = user?.role !== 'business';
@@ -165,31 +174,28 @@
       }
 
       document.querySelectorAll('[data-tab]').forEach((btn) => {
-        btn.classList.toggle('active', !isBusiness && btn.dataset.tab === state.tab);
+        btn.classList.toggle('active', btn.dataset.tab === state.tab);
       });
 
       document.querySelectorAll('[data-jump]').forEach((btn) => {
-        const isActive = !isBusiness && btn.dataset.jump === state.tab;
+        const isActive = btn.dataset.jump === state.tab;
         btn.classList.toggle('btn-primary', isActive);
         btn.classList.toggle('btn-secondary', !isActive);
       });
+
+      syncAccountButton();
     }
 
-    function setRole(role) {
-      state.role = role === 'business' ? 'business' : 'resident';
-      syncViews();
-      if (state.role === 'business') {
-        window.dispatchEvent(new CustomEvent('guideme:enter-business'));
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function setTab(tab) {
-      state.role = 'resident';
-      state.tab = tab === 'local' ? 'local' : 'docs';
+    function setTab(tab, detail = null) {
+      const allowed = ['docs', 'local', 'business', 'profile'];
+      state.tab = allowed.includes(tab) ? tab : 'docs';
       syncViews();
       if (state.tab === 'local') {
         window.dispatchEvent(new CustomEvent('guideme:enter-local'));
+      } else if (state.tab === 'business') {
+        window.dispatchEvent(new CustomEvent('guideme:enter-business'));
+      } else if (state.tab === 'profile') {
+        window.dispatchEvent(new CustomEvent('guideme:enter-profile', { detail }));
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -202,7 +208,7 @@
       btn.addEventListener('click', () => setTab(btn.dataset.jump));
     });
 
-    headerBusinessBtn?.addEventListener('click', () => setRole('business'));
+    headerBusinessBtn?.addEventListener('click', () => setTab('business'));
 
     document.getElementById('brand-home-link')?.addEventListener('click', (e) => {
       e.preventDefault();
@@ -212,16 +218,26 @@
     accountBtn?.addEventListener('click', () => openAccountModal('profile'));
 
     window.addEventListener('guideme:account-changed', (e) => {
-      syncAccountButton();
       const user = e.detail;
-      if (!user) state.tab = 'docs';
-      setRole(user?.role === 'business' ? 'business' : 'resident');
+      if (!user) {
+        setTab('docs');
+      } else if (state.tab === 'profile') {
+        syncViews();
+      } else {
+        setTab(user.role === 'business' ? 'business' : 'docs');
+      }
+    });
+
+    window.addEventListener('guideme:open-profile', (e) => setTab('profile', e.detail || 'profile'));
+    window.addEventListener('guideme:close-profile', () => {
+      const user = getAccount();
+      setTab(user?.role === 'business' ? 'business' : 'docs');
     });
 
     window.addEventListener('guideme:switch-to-business', () => {
       const user = getAccount();
       if (user?.role === 'business') {
-        setRole('business');
+        setTab('business');
       } else {
         showToast(user ? 'Змініть роль на «Підприємець» у профілі.' : 'Зареєструйтеся як підприємець, щоб відкрити кабінет.');
         openAccountModal('profile', 'business');
@@ -235,7 +251,7 @@
     initDocsModule(viewDocs);
     initLocalModule(viewLocal);
     initBusinessModule(viewBusiness);
-    syncAccountButton();
+    initAccountModule(viewProfile);
     syncViews();
 
     // Register PWA Service Worker

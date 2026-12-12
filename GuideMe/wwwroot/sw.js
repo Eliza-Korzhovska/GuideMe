@@ -1,4 +1,4 @@
-const CACHE_NAME = 'guideme-pwa-v24';
+const CACHE_NAME = 'guideme-pwa-v26';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
