@@ -1,0 +1,58 @@
+# Артефакти збірки .NET
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+publish/
+out/
+*.nupkg
+*.snupkg
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.userprefs
+*.cache
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# JetBrains Rider / WebStorm / VS Code
+.idea/
+*.sln.iml
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Результати тестів і профілювання
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*.trx
+*.coverage
+*.coveragexml
+BenchmarkDotNet.Artifacts/
+
+# Секрети та локальні змінні середовища
+.env
+.env.*
+appsettings.Local.json
+secrets.json
+
+# Фронтенд-пакети (якщо використовується npm)
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# Системні файли ОС
+.DS_Store
+Thumbs.db
+Desktop.ini
