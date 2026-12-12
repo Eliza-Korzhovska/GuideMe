@@ -24,18 +24,25 @@ public class DocsService
     public List<DocCategoryDto> GetCategories()
     {
         var data = LoadData();
+        var scenarios = new Dictionary<string, DocScenario>(data.Scenarios, StringComparer.OrdinalIgnoreCase);
+
         return data.Categories.Select(category => new DocCategoryDto
         {
             Id = category.Id,
             Title = category.Title,
             Description = category.Description,
-            Items = GetCategoryScenarios(category).Select(item => new DocScenarioDto
+            IsActive = category.IsActive,
+            Items = (category.Items ?? []).Select(item =>
             {
-                Id = item.Id,
-                Title = item.Title,
-                Description = item.Description,
-                IsActive = item.IsActive,
-                Questions = item.Questions ?? []
+                scenarios.TryGetValue(item.Id, out var scenario);
+                return new DocScenarioDto
+                {
+                    Id = item.Id,
+                    Title = item.Title,
+                    Description = item.Description,
+                    IsActive = item.IsActive,
+                    Questions = scenario?.Questions ?? []
+                };
             }).ToList()
         }).ToList();
     }
@@ -48,11 +55,13 @@ public class DocsService
         }
 
         var data = LoadData();
-        var scenario = data.Categories
-            .SelectMany(GetCategoryScenarios)
-            .FirstOrDefault(s => string.Equals(s.Id, request.ScenarioId.Trim(), StringComparison.OrdinalIgnoreCase));
+        var scenarios = new Dictionary<string, DocScenario>(data.Scenarios, StringComparer.OrdinalIgnoreCase);
+        if (!scenarios.TryGetValue(request.ScenarioId.Trim(), out var scenario))
+        {
+            return null;
+        }
 
-        if (scenario is null)
+        if (scenario.Routes is null || scenario.Routes.Count == 0)
         {
             return null;
         }
@@ -69,78 +78,77 @@ public class DocsService
             }
         }
 
-        var selectedRoute = SelectBaseRoute(scenario, answers);
-        if (selectedRoute is null)
+        var routes = new Dictionary<string, DocRoute>(scenario.Routes, StringComparer.OrdinalIgnoreCase);
+        DocRoute? baseRoute = null;
+
+        if (!string.IsNullOrWhiteSpace(scenario.RouteKeyQuestionId) &&
+            answers.TryGetValue(scenario.RouteKeyQuestionId.Trim(), out var routeKey) &&
+            routes.TryGetValue(routeKey, out var matchedRoute))
+        {
+            baseRoute = matchedRoute;
+        }
+
+        baseRoute ??= scenario.Routes.Values.FirstOrDefault();
+        if (baseRoute is null)
         {
             return null;
         }
 
-        var result = CloneRoute(selectedRoute);
-        ApplyModifiers(result, scenario.Modifiers, answers);
+        var result = CloneRoute(baseRoute);
+        ApplyModifiers(result, scenario, answers);
 
         return result;
     }
 
-    private static IEnumerable<DocScenario> GetCategoryScenarios(DocCategory category)
-    {
-        if (category.Items is { Count: > 0 })
-        {
-            return category.Items;
-        }
-
-        return category.Scenarios ?? [];
-    }
-
-    private static DocRoute? SelectBaseRoute(DocScenario scenario, Dictionary<string, string> answers)
-    {
-        var routes = scenario.Routes ?? [];
-        var matchingEntries = routes
-            .Where(entry => entry.Conditions is { Count: > 0 } && MatchesAllConditions(entry.Conditions, answers))
-            .ToList();
-
-        var matched = matchingEntries
-            .OrderByDescending(entry => entry.Conditions.Count == answers.Count)
-            .ThenByDescending(entry => entry.Conditions.Count)
-            .FirstOrDefault();
-
-        if (matched is not null)
-        {
-            return matched.Route;
-        }
-
-        return scenario.BaseRoute
-            ?? scenario.DefaultRoute
-            ?? routes.FirstOrDefault(r => r.IsDefault)?.Route
-            ?? routes.FirstOrDefault(r => r.Conditions is null || r.Conditions.Count == 0)?.Route
-            ?? routes.FirstOrDefault()?.Route;
-    }
-
     private static void ApplyModifiers(
         DocRoute route,
-        Dictionary<string, RouteModifier>? modifiers,
+        DocScenario scenario,
         Dictionary<string, string> answers)
     {
-        if (modifiers is null || modifiers.Count == 0 || answers.Count == 0)
+        if (scenario.Modifiers is null || scenario.Modifiers.Count == 0 || answers.Count == 0)
         {
             return;
         }
 
-        var lookup = new Dictionary<string, RouteModifier>(modifiers, StringComparer.OrdinalIgnoreCase);
+        var modifiers = new Dictionary<string, RouteModifier>(scenario.Modifiers, StringComparer.OrdinalIgnoreCase);
+        var orderedQuestionIds = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var (questionId, answerValue) in answers)
+        foreach (var question in scenario.Questions ?? [])
         {
-            var key = $"{questionId}:{answerValue}";
-            if (!lookup.TryGetValue(key, out var modifier))
+            if (!string.IsNullOrWhiteSpace(question.Id) && seen.Add(question.Id))
+            {
+                orderedQuestionIds.Add(question.Id);
+            }
+        }
+
+        foreach (var key in answers.Keys)
+        {
+            if (seen.Add(key))
+            {
+                orderedQuestionIds.Add(key);
+            }
+        }
+
+        foreach (var questionId in orderedQuestionIds)
+        {
+            if (!answers.TryGetValue(questionId, out var answerValue))
+            {
+                continue;
+            }
+
+            var modifierKey = $"{questionId}:{answerValue}";
+            if (!modifiers.TryGetValue(modifierKey, out var modifier))
             {
                 continue;
             }
 
             if (!string.IsNullOrWhiteSpace(modifier.StatusAppend))
             {
-                var appendText = modifier.StatusAppend.Trim();
-                route.Status = string.IsNullOrWhiteSpace(route.Status)
-                    ? appendText
-                    : $"{route.Status.TrimEnd()} {appendText}";
+                var append = modifier.StatusAppend.Trim();
+                route.StatusText = string.IsNullOrWhiteSpace(route.StatusText)
+                    ? append
+                    : $"{route.StatusText.TrimEnd()} {append}";
             }
 
             if (modifier.ExtraSteps is { Count: > 0 })
@@ -165,7 +173,7 @@ public class DocsService
         return new DocRoute
         {
             Title = source.Title,
-            Status = source.Status,
+            StatusText = source.StatusText,
             Disclaimer = source.Disclaimer,
             Steps = [.. (source.Steps ?? [])],
             Documents = [.. (source.Documents ?? [])],
@@ -173,35 +181,18 @@ public class DocsService
             {
                 Name = l.Name,
                 Address = l.Address,
-                Schedule = l.Schedule
+                Hours = l.Hours,
+                MapUrl = l.MapUrl
             }).ToList(),
             Mistakes = [.. (source.Mistakes ?? [])],
             Sources = (source.Sources ?? []).Select(s => new DocSource
             {
-                Name = s.Name,
+                Title = s.Title,
                 Url = s.Url
             }).ToList(),
             BridgeToBusiness = source.BridgeToBusiness,
             BridgeText = source.BridgeText
         };
-    }
-
-    private static bool MatchesAllConditions(Dictionary<string, string> conditions, Dictionary<string, string> answers)
-    {
-        foreach (var condition in conditions)
-        {
-            if (!answers.TryGetValue(condition.Key.Trim(), out var answerValue))
-            {
-                return false;
-            }
-
-            if (!string.Equals(answerValue, condition.Value?.Trim(), StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     private DocsData LoadData()
@@ -226,6 +217,7 @@ public class DocsService
             }
 
             data.Categories ??= [];
+            data.Scenarios ??= [];
             return data;
         }
         catch (JsonException)

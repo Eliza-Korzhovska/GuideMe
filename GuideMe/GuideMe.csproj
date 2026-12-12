@@ -12,13 +12,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="wwwroot\js\api.js" />
-    <None Include="wwwroot\js\business.js" />
-    <None Include="wwwroot\js\docs.js" />
-    <None Include="wwwroot\js\local.js" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Swashbuckle.AspNetCore" Version="7.2.0" />
   </ItemGroup>
 
