@@ -1,7 +1,7 @@
-import { api, enhanceCustomSelects, escapeHtml, formatServicePrice, openModal, closeModal, showToast } from './api.js';
+import { api, enhanceCustomSelects, escapeHtml, formatServicePrice, loadDictionaries, openModal, closeModal, showToast } from './api.js';
 import { getAccount } from './account.js';
 
-const BIZ_CATEGORIES = [
+const DEFAULT_CATEGORIES = [
   {
     id: 'beauty',
     label: 'Краса та догляд',
@@ -39,24 +39,52 @@ const BIZ_CATEGORIES = [
   }
 ];
 
-const BIZ_DISTRICTS = ['Центр', 'Польова', 'Крошня', 'Богунія', 'Корбутівка', 'Сінний ринок', 'Мальованка', 'Смолянка'];
+const DEFAULT_DISTRICTS = [
+  'Центр',
+  'Богунія',
+  'Польова',
+  'Крошня',
+  'Мальованка',
+  'Корбутівка',
+  'Мар’янівка',
+  'Смолянка',
+  'Вокзал'
+];
+
+const LOCK_ICON_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
 
 const bizState = {
-  tariffPlan: 'free', // 'free' | 'pro-monthly' | 'pro-yearly' | 'pro-lifetime'
+  categories: DEFAULT_CATEGORIES,
+  districts: DEFAULT_DISTRICTS,
+  tariffPlan: 'free', // 'free' | 'pro-monthly' | 'pro-yearly'
   selectedCategory: 'beauty',
   services: [],
   loading: false,
   submitting: false,
-  error: ''
+  error: '',
+  isLimitError: false,
+  draft: null
 };
+
+function getOwnerId() {
+  return getAccount()?.ownerId || 'demo-user';
+}
 
 export function initBusinessModule(containerEl) {
   async function loadMyServices() {
     bizState.loading = true;
     bizState.error = '';
+    bizState.isLimitError = false;
     render();
     try {
-      const res = await api.getServices({});
+      const dicts = await loadDictionaries();
+      bizState.categories = dicts.categories;
+      bizState.districts = dicts.districts;
+      if (!bizState.categories.some((c) => c.id === bizState.selectedCategory)) {
+        bizState.selectedCategory = bizState.categories[0]?.id || 'beauty';
+      }
+
+      const res = await api.getServices({ ownerId: getOwnerId() });
       bizState.services = Array.isArray(res) ? res : (res?.services || []);
     } catch (err) {
       bizState.error = err.message || 'Не вдалося завантажити публікації.';
@@ -73,6 +101,9 @@ export function initBusinessModule(containerEl) {
   function render() {
     const pro = isProActive();
     const limitLabel = pro ? 'Безліміт (Business Pro)' : `${bizState.services.length} / 1 (Free)`;
+    const acc = getAccount();
+    const d = bizState.draft || {};
+    const activeCat = bizState.categories.find((c) => c.id === bizState.selectedCategory) || bizState.categories[0];
 
     containerEl.innerHTML = `
       <div class="surface" style="margin-bottom: 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
@@ -88,7 +119,12 @@ export function initBusinessModule(containerEl) {
         <button type="button" class="btn btn-secondary btn-sm" id="open-tariffs-modal">Порівняти тарифи (Free / Business Pro)</button>
       </div>
 
-      ${bizState.error ? `<div class="alert alert-err" style="margin-bottom: 16px;">${escapeHtml(bizState.error)}</div>` : ''}
+      ${bizState.error ? `
+        <div class="alert alert-err" style="margin-bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
+          <span>${escapeHtml(bizState.error)}</span>
+          ${bizState.isLimitError ? `<button type="button" class="btn btn-primary btn-sm" id="biz-limit-tariffs-btn">Активувати Business Pro</button>` : ''}
+        </div>
+      ` : ''}
 
       <div class="business-layout">
         <!-- Left column: Form "Додати послугу" -->
@@ -98,11 +134,11 @@ export function initBusinessModule(containerEl) {
             <div class="form-grid-2">
               <div class="field">
                 <label class="field-label" for="biz-name">Назва бізнесу або ім'я майстра *</label>
-                <input id="biz-name" type="text" required class="input" placeholder="Напр. Студія Аліни" value="${escapeHtml(getAccount()?.businessName || getAccount()?.name || '')}" />
+                <input id="biz-name" type="text" required class="input" placeholder="Напр. Студія Аліни" value="${escapeHtml(d.businessName ?? (acc?.businessName || acc?.name || ''))}" />
               </div>
               <div class="field">
                 <label class="field-label" for="biz-title">Назва послуги *</label>
-                <input id="biz-title" type="text" required class="input" placeholder="Напр. Комбінований манікюр" />
+                <input id="biz-title" type="text" required class="input" placeholder="Напр. Комбінований манікюр" value="${escapeHtml(d.title || '')}" />
               </div>
             </div>
 
@@ -110,13 +146,13 @@ export function initBusinessModule(containerEl) {
               <div class="field">
                 <label class="field-label" for="biz-category">Категорія *</label>
                 <select id="biz-category" class="select">
-                  ${BIZ_CATEGORIES.map((c) => `<option value="${escapeHtml(c.id)}" ${bizState.selectedCategory === c.id ? 'selected' : ''}>${escapeHtml(c.label)}</option>`).join('')}
+                  ${bizState.categories.map((c) => `<option value="${escapeHtml(c.id)}" ${bizState.selectedCategory === c.id ? 'selected' : ''}>${escapeHtml(c.label)}</option>`).join('')}
                 </select>
               </div>
               <div class="field">
                 <label class="field-label" for="biz-subcategory">Підкатегорія *</label>
                 <select id="biz-subcategory" class="select">
-                  ${(BIZ_CATEGORIES.find((c) => c.id === bizState.selectedCategory) || BIZ_CATEGORIES[0]).subcategories.map((sub) => `<option value="${escapeHtml(sub)}">${escapeHtml(sub)}</option>`).join('')}
+                  ${(activeCat?.subcategories || []).map((sub) => `<option value="${escapeHtml(sub)}" ${d.subCategory === sub ? 'selected' : ''}>${escapeHtml(sub)}</option>`).join('')}
                 </select>
               </div>
             </div>
@@ -124,54 +160,94 @@ export function initBusinessModule(containerEl) {
             <div class="field">
               <label class="field-label" for="biz-district">Район Житомира *</label>
               <select id="biz-district" class="select">
-                ${BIZ_DISTRICTS.map((d) => `<option value="${escapeHtml(d)}" ${d === (getAccount()?.district || '') ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}
+                ${bizState.districts.map((dist) => `<option value="${escapeHtml(dist)}" ${dist === (d.district || acc?.district || '') ? 'selected' : ''}>${escapeHtml(dist)}</option>`).join('')}
               </select>
             </div>
 
             <div class="form-grid-2">
               <div class="field">
                 <label class="field-label" for="biz-address">Адреса або орієнтир</label>
-                <input id="biz-address" type="text" class="input" placeholder="вул. Київська, 15" />
+                <input id="biz-address" type="text" class="input" placeholder="вул. Київська, 15" value="${escapeHtml(d.address || '')}" />
               </div>
               <div class="field">
-                <label class="field-label" for="biz-contacts">Контакти (телефон / Telegram) *</label>
-                <input id="biz-contacts" type="text" required class="input" placeholder="+380 67 000 00 00" value="${escapeHtml(getAccount()?.contact || '')}" />
+                <label class="field-label" for="biz-phone">Телефон *</label>
+                <input id="biz-phone" type="text" required class="input" placeholder="+380 67 000 00 00" value="${escapeHtml(d.phone ?? (acc?.contact || ''))}" />
               </div>
             </div>
 
             <div class="form-grid-2">
               <div class="field">
                 <label class="field-label" for="biz-price-from">Ціна від (грн) *</label>
-                <input id="biz-price-from" type="number" min="0" required class="input" value="400" />
+                <input id="biz-price-from" type="number" min="0" required class="input" value="${escapeHtml(d.priceFrom ?? 400)}" />
               </div>
               <div class="field">
                 <label class="field-label" for="biz-price-to">Ціна до (грн, опційно)</label>
-                <input id="biz-price-to" type="number" min="0" class="input" placeholder="Напр. 600" />
+                <input id="biz-price-to" type="number" min="0" class="input" placeholder="Напр. 600" value="${escapeHtml(d.priceTo ?? '')}" />
               </div>
             </div>
 
             <label class="check-row" style="padding: 10px 12px;">
-              <input type="checkbox" id="biz-home-visit" />
+              <input type="checkbox" id="biz-home-visit" ${d.homeVisit ? 'checked' : ''} />
               <span style="font-weight: 600;">Можливий виїзд на дім до клієнта</span>
             </label>
 
             <div class="field">
               <label class="field-label" for="biz-description">Опис послуги *</label>
-              <textarea id="biz-description" required class="textarea" placeholder="Розкажіть, що входить у послугу та які умови запису..."></textarea>
+              <textarea id="biz-description" required class="textarea" placeholder="Розкажіть, що входить у послугу та які умови запису...">${escapeHtml(d.description || '')}</textarea>
             </div>
 
-            <div class="form-grid-2">
-              <div class="field">
-                <label class="field-label" for="biz-certificates">Досвід / сертифікати</label>
-                <input id="biz-certificates" type="text" class="input" placeholder="Напр. Диплом майстра, 3 роки досвіду" />
+            <div class="field">
+              <label class="field-label" for="biz-tariff">Тариф розміщення</label>
+              <select id="biz-tariff" class="select">
+                <option value="free" ${bizState.tariffPlan === 'free' ? 'selected' : ''}>Free (0 грн — 1 послуга)</option>
+                <option value="pro-monthly" ${bizState.tariffPlan === 'pro-monthly' ? 'selected' : ''}>Business Pro — 199 грн/міс</option>
+                <option value="pro-yearly" ${bizState.tariffPlan === 'pro-yearly' ? 'selected' : ''}>Business Pro — 1 800 грн/рік</option>
+              </select>
+            </div>
+
+            <div class="pro-fields-box ${pro ? '' : 'is-locked'}">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+                <span class="badge ${pro ? 'badge-pro' : 'badge-locked'}">
+                  ${pro ? 'Розширені поля Business Pro' : `${LOCK_ICON_SVG} Поля Business Pro`}
+                </span>
+                ${!pro ? `<button type="button" class="btn btn-soft btn-sm" id="unlock-pro-fields-btn">Розблокувати Pro</button>` : ''}
               </div>
-              <div class="field">
-                <label class="field-label" for="biz-tariff">Тариф розміщення</label>
-                <select id="biz-tariff" class="select">
-                  <option value="free" ${bizState.tariffPlan === 'free' ? 'selected' : ''}>Free (0 грн — 1 послуга)</option>
-                  <option value="pro-monthly" ${bizState.tariffPlan === 'pro-monthly' ? 'selected' : ''}>Business Pro — 199 грн/міс</option>
-                  <option value="pro-yearly" ${bizState.tariffPlan === 'pro-yearly' ? 'selected' : ''}>Business Pro — 1 800 грн/рік</option>
-                </select>
+
+              <div class="form-grid-2">
+                <div class="field">
+                  <label class="field-label" for="biz-schedule">Графік роботи</label>
+                  <input id="biz-schedule" type="text" class="input" placeholder="Пн–Сб: 09:00–20:00" value="${escapeHtml(d.schedule || '')}" ${pro ? '' : 'disabled'} />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="biz-promo">Акція / спецпропозиція</label>
+                  <input id="biz-promo" type="text" class="input" placeholder="-10% на перший візит" value="${escapeHtml(d.promoText || '')}" ${pro ? '' : 'disabled'} />
+                </div>
+              </div>
+
+              <div class="form-grid-2" style="margin-top: 10px;">
+                <div class="field">
+                  <label class="field-label" for="biz-maps-url">Посилання на Google Maps</label>
+                  <input id="biz-maps-url" type="url" class="input" placeholder="Автоматично з адреси, якщо порожньо" value="${escapeHtml(d.googleMapsUrl || '')}" ${pro ? '' : 'disabled'} />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="biz-certificates">Досвід / сертифікати (через кому)</label>
+                  <input id="biz-certificates" type="text" class="input" placeholder="Диплом майстра, 3 роки досвіду" value="${escapeHtml(d.certificatesText || '')}" ${pro ? '' : 'disabled'} />
+                </div>
+              </div>
+
+              <div class="form-grid-3" style="margin-top: 10px;">
+                <div class="field">
+                  <label class="field-label" for="biz-tg">Telegram</label>
+                  <input id="biz-tg" type="text" class="input" placeholder="@username або посилання" value="${escapeHtml(d.telegram || '')}" ${pro ? '' : 'disabled'} />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="biz-ig">Instagram</label>
+                  <input id="biz-ig" type="text" class="input" placeholder="@profile або посилання" value="${escapeHtml(d.instagram || '')}" ${pro ? '' : 'disabled'} />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="biz-vb">Viber</label>
+                  <input id="biz-vb" type="text" class="input" placeholder="+380670000000" value="${escapeHtml(d.viber || '')}" ${pro ? '' : 'disabled'} />
+                </div>
               </div>
             </div>
 
@@ -213,22 +289,30 @@ export function initBusinessModule(containerEl) {
     if (!bizState.services.length) {
       return `<p style="color: var(--text-secondary);">Поки що немає публікацій. Створіть першу послугу ліворуч.</p>`;
     }
+    const pro = isProActive();
     return `
       <div style="display: flex; flex-direction: column; gap: 10px;">
-        ${bizState.services.map((svc) => `
-          <div class="pub-row">
-            <div style="flex: 1; min-width: 180px;">
-              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                <strong>${escapeHtml(svc.title)}</strong>
-                ${(svc.isPro || svc.isPromoted) ? `<span class="badge badge-pro">PRO</span>` : ''}
+        ${bizState.services.map((svc) => {
+          const svcPro = Boolean(svc.isPro || svc.isPromoted);
+          return `
+            <div class="pub-row">
+              <div style="flex: 1; min-width: 180px;">
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <strong>${escapeHtml(svc.title)}</strong>
+                  ${svcPro ? `<span class="badge badge-pro">PRO</span>` : ''}
+                  ${(svcPro || pro)
+                    ? `<span class="badge">${svc.viewsCount ?? 0} переглядів</span>`
+                    : `<span class="badge badge-locked">${LOCK_ICON_SVG} Перегляди (Pro)</span>`
+                  }
+                </div>
+                <div style="font-size: 0.84rem; color: var(--text-secondary); margin-top: 2px;">
+                  ${escapeHtml(svc.businessName)} · ${escapeHtml(svc.district || 'Житомир')} · <strong>${escapeHtml(formatServicePrice(svc))}</strong>
+                </div>
               </div>
-              <div style="font-size: 0.84rem; color: var(--text-secondary); margin-top: 2px;">
-                ${escapeHtml(svc.businessName)} · ${escapeHtml(svc.district || 'Житомир')} · <strong>${escapeHtml(formatServicePrice(svc))}</strong>
-              </div>
+              <button type="button" class="btn btn-danger btn-sm" data-del-service="${escapeHtml(svc.id)}">Видалити</button>
             </div>
-            <button type="button" class="btn btn-danger btn-sm" data-del-service="${escapeHtml(svc.id)}">Видалити</button>
-          </div>
-        `).join('')}
+          `;
+        }).join('')}
       </div>
     `;
   }
@@ -305,33 +389,68 @@ export function initBusinessModule(containerEl) {
     });
   }
 
+  function readDraftFromDom() {
+    return {
+      businessName: containerEl.querySelector('#biz-name')?.value || '',
+      title: containerEl.querySelector('#biz-title')?.value || '',
+      subCategory: containerEl.querySelector('#biz-subcategory')?.value || '',
+      district: containerEl.querySelector('#biz-district')?.value || '',
+      address: containerEl.querySelector('#biz-address')?.value || '',
+      phone: containerEl.querySelector('#biz-phone')?.value || '',
+      priceFrom: containerEl.querySelector('#biz-price-from')?.value || '400',
+      priceTo: containerEl.querySelector('#biz-price-to')?.value || '',
+      homeVisit: Boolean(containerEl.querySelector('#biz-home-visit')?.checked),
+      description: containerEl.querySelector('#biz-description')?.value || '',
+      schedule: containerEl.querySelector('#biz-schedule')?.value || '',
+      promoText: containerEl.querySelector('#biz-promo')?.value || '',
+      googleMapsUrl: containerEl.querySelector('#biz-maps-url')?.value || '',
+      certificatesText: containerEl.querySelector('#biz-certificates')?.value || '',
+      telegram: containerEl.querySelector('#biz-tg')?.value || '',
+      instagram: containerEl.querySelector('#biz-ig')?.value || '',
+      viber: containerEl.querySelector('#biz-vb')?.value || ''
+    };
+  }
+
   function bindEvents() {
     containerEl.querySelector('#open-tariffs-modal')?.addEventListener('click', openTariffsModal);
+    containerEl.querySelector('#unlock-pro-fields-btn')?.addEventListener('click', openTariffsModal);
+    containerEl.querySelector('#biz-limit-tariffs-btn')?.addEventListener('click', openTariffsModal);
 
     containerEl.querySelector('#quick-toggle-pro')?.addEventListener('click', () => {
+      bizState.draft = readDraftFromDom();
       bizState.tariffPlan = isProActive() ? 'free' : 'pro-monthly';
+      bizState.error = '';
+      bizState.isLimitError = false;
       showToast(isProActive() ? 'Активовано тариф Business Pro.' : 'Увімкнено тариф Free.');
       render();
     });
 
     containerEl.querySelector('#biz-category')?.addEventListener('change', (e) => {
+      bizState.draft = readDraftFromDom();
       bizState.selectedCategory = e.target.value;
       const subSel = containerEl.querySelector('#biz-subcategory');
-      const catObj = BIZ_CATEGORIES.find((c) => c.id === bizState.selectedCategory) || BIZ_CATEGORIES[0];
-      if (subSel) {
+      const catObj = bizState.categories.find((c) => c.id === bizState.selectedCategory) || bizState.categories[0];
+      if (subSel && catObj) {
         subSel.innerHTML = catObj.subcategories.map((sub) => `<option value="${escapeHtml(sub)}">${escapeHtml(sub)}</option>`).join('');
         enhanceCustomSelects(containerEl);
       }
     });
 
     containerEl.querySelector('#biz-tariff')?.addEventListener('change', (e) => {
+      bizState.draft = readDraftFromDom();
       bizState.tariffPlan = e.target.value;
+      bizState.error = '';
+      bizState.isLimitError = false;
+      render();
     });
 
     containerEl.querySelector('#biz-create-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const priceFrom = Number(containerEl.querySelector('#biz-price-from').value);
-      const priceToRaw = containerEl.querySelector('#biz-price-to').value.trim();
+      const draft = readDraftFromDom();
+      bizState.draft = draft;
+
+      const priceFrom = Number(draft.priceFrom);
+      const priceToRaw = draft.priceTo.trim();
       const priceTo = priceToRaw ? Number(priceToRaw) : null;
 
       if (priceTo !== null && priceTo < priceFrom) {
@@ -339,31 +458,55 @@ export function initBusinessModule(containerEl) {
         return;
       }
 
+      const pro = isProActive();
+      const tg = draft.telegram.trim();
+      const ig = draft.instagram.trim();
+      const vb = draft.viber.trim();
+      const certs = pro && draft.certificatesText.trim()
+        ? draft.certificatesText.split(/[\n,;]+/).map((s) => s.trim()).filter(Boolean)
+        : [];
+
       const payload = {
-        businessName: containerEl.querySelector('#biz-name').value.trim(),
-        title: containerEl.querySelector('#biz-title').value.trim(),
+        ownerId: getOwnerId(),
+        businessName: draft.businessName.trim(),
+        title: draft.title.trim(),
         category: containerEl.querySelector('#biz-category').value,
-        subcategory: containerEl.querySelector('#biz-subcategory')?.value || '',
-        district: containerEl.querySelector('#biz-district').value,
-        address: containerEl.querySelector('#biz-address').value.trim(),
-        homeVisit: Boolean(containerEl.querySelector('#biz-home-visit').checked),
+        subCategory: draft.subCategory || '',
+        district: draft.district,
+        address: draft.address.trim() || null,
+        homeVisit: draft.homeVisit,
         priceFrom,
         priceTo,
-        contacts: containerEl.querySelector('#biz-contacts').value.trim(),
-        description: containerEl.querySelector('#biz-description').value.trim(),
-        certificates: containerEl.querySelector('#biz-certificates').value.trim(),
-        tariffPlan: containerEl.querySelector('#biz-tariff').value
+        phone: draft.phone.trim(),
+        description: draft.description.trim(),
+        isPro: pro,
+        certificates: certs,
+        googleMapsUrl: pro ? (draft.googleMapsUrl.trim() || null) : null,
+        schedule: pro ? (draft.schedule.trim() || null) : null,
+        promoText: pro ? (draft.promoText.trim() || null) : null,
+        socialLinks: pro && (tg || ig || vb)
+          ? {
+              telegram: tg || null,
+              instagram: ig || null,
+              viber: vb || null
+            }
+          : null
       };
 
       bizState.submitting = true;
+      bizState.error = '';
+      bizState.isLimitError = false;
       render();
       try {
         await api.createService(payload);
+        bizState.draft = null;
         showToast('Послугу опубліковано!');
         window.dispatchEvent(new CustomEvent('guideme:services-updated'));
         await loadMyServices();
       } catch (err) {
-        showToast(err.message || 'Помилка створення послуги.');
+        bizState.error = err.message || 'Помилка створення послуги.';
+        bizState.isLimitError = err.status === 400 && /безкоштовн|лише 1|тариф/i.test(bizState.error);
+        showToast(bizState.error);
       } finally {
         bizState.submitting = false;
         render();
@@ -386,6 +529,6 @@ export function initBusinessModule(containerEl) {
   }
 
   window.addEventListener('guideme:enter-business', loadMyServices);
-  window.addEventListener('guideme:account-changed', render);
+  window.addEventListener('guideme:account-changed', loadMyServices);
   loadMyServices();
 }

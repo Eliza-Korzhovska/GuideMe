@@ -26,13 +26,103 @@ async function apiFetch(url, options = {}) {
 
   if (!response.ok) {
     const serverMsg = data?.message || data?.error || data?.title;
-    throw new Error(serverMsg || `Помилка сервера (${response.status})`);
+    const err = new Error(serverMsg || `Помилка сервера (${response.status})`);
+    err.status = response.status;
+    err.data = data;
+    throw err;
   }
 
   return data;
 }
 
+const FALLBACK_DISTRICTS = [
+  'Центр',
+  'Богунія',
+  'Польова',
+  'Крошня',
+  'Мальованка',
+  'Корбутівка',
+  'Мар’янівка',
+  'Смолянка',
+  'Вокзал'
+];
+
+const ALLOWED_CATEGORY_IDS = new Set(['beauty', 'markets', 'household']);
+
+const FALLBACK_CATEGORIES = [
+  {
+    id: 'beauty',
+    label: 'Краса та догляд',
+    subcategories: [
+      'Манікюр і педикюр',
+      'Перукар / колорист / барбер',
+      'Брови та вії',
+      'Косметологія та шугаринг / депіляція',
+      'Візаж та зачіски',
+      'Масаж (класичний, лікувальний, обличчя)'
+    ]
+  },
+  {
+    id: 'markets',
+    label: 'Місцеві ринки та фермери',
+    subcategories: [
+      'Домашня молочка та сири',
+      'Мед і продукти бджільництва',
+      'Домашнє м’ясо, сало, ковбаси',
+      'Сезонні овочі, фрукти, зелень',
+      'Домашня випічка та торти на замовлення',
+      'Розсада, саджанці, квіти'
+    ]
+  },
+  {
+    id: 'household',
+    label: 'Побут та ремонт речей',
+    subcategories: [
+      'Ремонт взуття та сумок',
+      'Ательє, пошив і підшив одягу',
+      'Виготовлення ключів',
+      'Хімчистка меблів і килимів',
+      'Прибирання квартир (приватний клінінг)'
+    ]
+  }
+];
+
+let dictionariesPromise = null;
+
+export async function loadDictionaries() {
+  if (!dictionariesPromise) {
+    dictionariesPromise = apiFetch('/api/dictionaries')
+      .then((raw) => {
+        const districts = Array.isArray(raw?.districts) && raw.districts.length
+          ? raw.districts
+          : FALLBACK_DISTRICTS;
+        const catsRaw = Array.isArray(raw?.categories) ? raw.categories : [];
+        const activeCats = catsRaw
+          .filter((c) => c.isActive !== false && ALLOWED_CATEGORY_IDS.has(c.id))
+          .map((c) => ({
+            id: c.id,
+            label: c.name || c.title || c.label,
+            subcategories: c.subCategories || c.subcategories || []
+          }));
+        return {
+          districts,
+          categories: activeCats.length ? activeCats : FALLBACK_CATEGORIES
+        };
+      })
+      .catch(() => ({
+        districts: FALLBACK_DISTRICTS,
+        categories: FALLBACK_CATEGORIES
+      }));
+  }
+  return dictionariesPromise;
+}
+
 export const api = {
+  // GET /api/dictionaries
+  getDictionaries() {
+    return apiFetch('/api/dictionaries');
+  },
+
   // 1. GET /api/docs/categories
   getDocsCategories() {
     return apiFetch('/api/docs/categories');
@@ -46,12 +136,14 @@ export const api = {
     });
   },
 
-  // 3. GET /api/services?search=&category=&district=&maxPrice=&homeVisit=true
+  // 3. GET /api/services?search=&category=&subCategory=&district=&maxPrice=&homeVisit=true&ownerId=
   getServices(filters = {}) {
     const params = new URLSearchParams();
     if (filters.search) params.set('search', filters.search);
     if (filters.category && filters.category !== 'all') params.set('category', filters.category);
+    if (filters.subCategory && filters.subCategory !== 'all') params.set('subCategory', filters.subCategory);
     if (filters.district && filters.district !== 'all') params.set('district', filters.district);
+    if (filters.ownerId) params.set('ownerId', filters.ownerId);
     if (filters.maxPrice !== '' && filters.maxPrice !== null && filters.maxPrice !== undefined) {
       params.set('maxPrice', String(filters.maxPrice));
     }

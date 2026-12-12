@@ -1,10 +1,10 @@
-import { api, closeModal, escapeHtml, formatServicePrice, openModal, showToast } from './api.js';
+import { api, closeModal, escapeHtml, formatServicePrice, loadDictionaries, openModal, showToast } from './api.js';
 
 const ACCOUNT_KEY = 'guideme_account_v1';
 const FAVORITES_KEY = 'guideme_favorites_v1';
 const DOCS_PROGRESS_KEY = 'guideme_docs_progress_v1';
 
-const DISTRICTS = ['Центр', 'Польова', 'Крошня', 'Богунія', 'Корбутівка', 'Сінний ринок', 'Мальованка', 'Смолянка'];
+let cachedDistricts = ['Центр', 'Богунія', 'Польова', 'Крошня', 'Мальованка', 'Корбутівка', 'Мар’янівка', 'Смолянка', 'Вокзал'];
 
 export function getAccount() {
   try {
@@ -73,7 +73,10 @@ function getSavedDocRoutes() {
   }
 }
 
-export function openAccountModal(defaultTab = 'profile', defaultRole = 'resident') {
+export async function openAccountModal(defaultTab = 'profile', defaultRole = 'resident') {
+  const dicts = await loadDictionaries();
+  if (dicts.districts?.length) cachedDistricts = dicts.districts;
+
   const user = getAccount();
   if (!user) {
     renderAuthModal(defaultRole === 'business' ? 'register' : 'login', defaultRole);
@@ -131,7 +134,7 @@ function renderAuthModal(mode = 'login', selectedRole = 'resident') {
         <div class="field">
           <label class="field-label" for="acc-district">Район у Житомирі</label>
           <select id="acc-district" class="select">
-            ${DISTRICTS.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('')}
+            ${cachedDistricts.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('')}
           </select>
         </div>
         ${mode === 'register' ? `
@@ -165,6 +168,7 @@ function renderAuthModal(mode = 'login', selectedRole = 'resident') {
       name: document.getElementById('acc-name').value.trim(),
       contact: document.getElementById('acc-contact').value.trim(),
       role: selectedRole,
+      ownerId: selectedRole === 'business' ? 'demo-user' : '',
       district: document.getElementById('acc-district').value,
       businessName: document.getElementById('acc-biz-name')?.value.trim() || ''
     };
@@ -227,7 +231,7 @@ async function renderProfileModal(user, activeTab = 'profile') {
           <div class="field">
             <label class="field-label" for="prof-district">Район Житомира</label>
             <select id="prof-district" class="select">
-              ${DISTRICTS.map((d) => `<option value="${escapeHtml(d)}" ${user.district === d ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}
+              ${cachedDistricts.map((d) => `<option value="${escapeHtml(d)}" ${user.district === d ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}
             </select>
           </div>
         </div>

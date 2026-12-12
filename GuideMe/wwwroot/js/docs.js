@@ -36,20 +36,23 @@ function getRouteChecks(scenarioId) {
   return docsState.progress[scenarioId];
 }
 
-// Normalize GET /api/docs/categories response whether backend returns { categories } or an array
+// Normalize GET /api/docs/categories response (backend returns List<DocCategoryDto> with items & isActive)
 function normalizeCategoriesPayload(raw) {
   const list = Array.isArray(raw) ? raw : (raw?.categories || []);
   const flatScenarios = Array.isArray(raw?.scenarios) ? raw.scenarios : [];
 
   return list.map((cat) => {
-    const scenarios = cat.scenarios || flatScenarios.filter((s) => s.group === cat.id || s.categoryId === cat.id);
-    const isSoon = Boolean(cat.isComingSoon || cat.comingSoon || cat.status === 'soon' || cat.status === 'Скоро');
+    const rawItems = cat.items || cat.scenarios || flatScenarios.filter((s) => s.group === cat.id || s.categoryId === cat.id);
+    const scenarios = rawItems.filter((item) => item.isActive !== false);
+    const upcomingItems = rawItems.filter((item) => item.isActive === false);
+    const isSoon = cat.isActive === false || Boolean(cat.isComingSoon || cat.comingSoon || cat.status === 'soon' || cat.status === 'Скоро');
     return {
       id: cat.id,
       title: cat.title || cat.name || cat.groupTitle,
       description: cat.description || '',
       isSoon,
-      scenarios
+      scenarios,
+      upcomingItems
     };
   });
 }
@@ -224,7 +227,9 @@ export function initDocsModule(containerEl) {
           <img src="/images/seal-legal.svg" alt="Діловий тюлень" style="width: 64px; height: auto; flex-shrink: 0;" />
           <div>
             <h2 style="font-size: 1.35rem;">Уточніть деталі вашої ситуації</h2>
-            <p style="font-size: 0.9rem; color: var(--text-secondary);">Оберіть варіанти нижче та натисніть «Сформувати мій маршрут».</p>
+            <p style="font-size: 0.9rem; color: var(--text-secondary);">
+              ${activeScenario ? escapeHtml(activeScenario.title) : 'Оберіть варіанти нижче та натисніть «Сформувати мій маршрут».'}
+            </p>
           </div>
         </div>
 
@@ -243,23 +248,42 @@ export function initDocsModule(containerEl) {
 
         ${activeScenario ? `
           <form id="docs-quiz-form" style="display: flex; flex-direction: column; gap: 16px;">
-            ${(activeScenario.questions || []).map((q) => `
-              <fieldset style="border: none; padding: 0; margin: 0;">
-                <legend class="field-label" style="margin-bottom: 8px;">${escapeHtml(q.label)}</legend>
-                <div class="quiz-options">
-                  ${(q.options || []).map((opt, idx) => {
-                    const checked = docsState.answers[q.id] ? docsState.answers[q.id] === opt.value : idx === 0;
-                    if (!docsState.answers[q.id] && idx === 0) docsState.answers[q.id] = opt.value;
-                    return `
-                      <label class="quiz-option">
-                        <input type="radio" name="q_${escapeHtml(q.id)}" value="${escapeHtml(opt.value)}" ${checked ? 'checked' : ''} data-q-id="${escapeHtml(q.id)}" />
-                        <span>${escapeHtml(opt.label)}</span>
-                      </label>
-                    `;
-                  }).join('')}
-                </div>
-              </fieldset>
-            `).join('')}
+            ${(activeScenario.questions || []).map((q) => {
+              const opts = q.options || [];
+              if (!docsState.answers[q.id] && opts[0]) {
+                docsState.answers[q.id] = opts[0].value;
+              }
+              if (q.type === 'select') {
+                return `
+                  <div class="field">
+                    <label class="field-label" for="q_${escapeHtml(q.id)}">${escapeHtml(q.label)}</label>
+                    <select id="q_${escapeHtml(q.id)}" class="select" data-q-id="${escapeHtml(q.id)}">
+                      ${opts.map((opt) => `
+                        <option value="${escapeHtml(opt.value)}" ${docsState.answers[q.id] === opt.value ? 'selected' : ''}>
+                          ${escapeHtml(opt.label)}
+                        </option>
+                      `).join('')}
+                    </select>
+                  </div>
+                `;
+              }
+              return `
+                <fieldset style="border: none; padding: 0; margin: 0;">
+                  <legend class="field-label" style="margin-bottom: 8px;">${escapeHtml(q.label)}</legend>
+                  <div class="quiz-options">
+                    ${opts.map((opt, idx) => {
+                      const checked = docsState.answers[q.id] ? docsState.answers[q.id] === opt.value : idx === 0;
+                      return `
+                        <label class="quiz-option">
+                          <input type="radio" name="q_${escapeHtml(q.id)}" value="${escapeHtml(opt.value)}" ${checked ? 'checked' : ''} data-q-id="${escapeHtml(q.id)}" />
+                          <span>${escapeHtml(opt.label)}</span>
+                        </label>
+                      `;
+                    }).join('')}
+                  </div>
+                </fieldset>
+              `;
+            }).join('')}
 
             ${docsState.error ? `<div class="alert alert-err">${escapeHtml(docsState.error)}</div>` : ''}
 
@@ -317,10 +341,11 @@ export function initDocsModule(containerEl) {
     const scenarioKey = rt.scenarioId || docsState.selectedScenarioId || 'route';
     const checks = getRouteChecks(scenarioKey);
 
+    const statusText = rt.statusText || rt.summary || '';
     const steps = rt.steps || [];
     const docs = rt.documents || [];
     const locations = rt.locations || rt.institutions || [];
-    const pitfalls = rt.pitfalls || rt.commonErrors || rt.warnings || [];
+    const pitfalls = rt.mistakes || rt.pitfalls || rt.commonErrors || rt.warnings || [];
     const sources = rt.sources || rt.officialLinks || [];
 
     const stepsDone = checks.steps.filter((id) => steps.some((s, idx) => (s.id || `s-${idx}`) === id)).length;
@@ -348,7 +373,7 @@ export function initDocsModule(containerEl) {
           </div>
 
           ${rt.disclaimer ? `<div class="alert alert-warn">${escapeHtml(rt.disclaimer)}</div>` : ''}
-          ${rt.summary ? `<p style="color: var(--text-secondary);">${escapeHtml(rt.summary)}</p>` : ''}
+          ${statusText ? `<p style="color: var(--text-secondary);">${escapeHtml(statusText)}</p>` : ''}
 
           <div>
             <div style="display: flex; justify-content: space-between; font-size: 0.88rem; font-weight: 700;">
@@ -377,7 +402,7 @@ export function initDocsModule(containerEl) {
           ${rt.bridgeToBusiness ? `
             <div class="surface-soft" style="display: flex; flex-direction: column; gap: 10px;">
               <strong>Готові приймати замовлення після відкриття ФОП?</strong>
-              <p style="font-size: 0.88rem; color: var(--text-secondary);">Опублікуйте свою послугу в кабінеті підприємця, щоб мешканці Житомира знаходили вас у GuideMe Local.</p>
+              <p style="font-size: 0.88rem; color: var(--text-secondary);">${escapeHtml(rt.bridgeText || 'Опублікуйте свою послугу в кабінеті підприємця, щоб мешканці Житомира знаходили вас у GuideMe Local.')}</p>
               <button type="button" class="btn btn-primary" id="bridge-business-btn">Перейти в кабінет підприємця →</button>
             </div>
           ` : ''}
@@ -415,7 +440,7 @@ export function initDocsModule(containerEl) {
                 <strong>${escapeHtml(loc.name)}</strong>
                 ${loc.role ? `<div style="font-size: 0.86rem; color: var(--text-secondary);">${escapeHtml(loc.role)}</div>` : ''}
                 ${loc.address ? `<div style="font-size: 0.88rem; font-weight: 600;">📍 ${escapeHtml(loc.address)}</div>` : ''}
-                ${loc.schedule ? `<div style="font-size: 0.82rem; color: var(--text-muted);">🕒 ${escapeHtml(loc.schedule)}</div>` : ''}
+                ${(loc.hours || loc.schedule) ? `<div style="font-size: 0.82rem; color: var(--text-muted);">🕒 ${escapeHtml(loc.hours || loc.schedule)}</div>` : ''}
                 ${loc.mapUrl ? `<a href="${escapeHtml(loc.mapUrl)}" target="_blank" rel="noopener noreferrer" style="font-size: 0.84rem; font-weight: 700; margin-top: 4px;">Відкрити на мапі →</a>` : ''}
               </div>
             `).join('')}
@@ -469,6 +494,7 @@ export function initDocsModule(containerEl) {
           checks.steps = checks.steps.filter((x) => x !== id);
         }
         if (rt?.title) checks.title = rt.title;
+        checks.answers = { ...docsState.answers };
         saveStoredProgress();
         render();
       });
@@ -483,6 +509,7 @@ export function initDocsModule(containerEl) {
           checks.docs = checks.docs.filter((x) => x !== id);
         }
         if (rt?.title) checks.title = rt.title;
+        checks.answers = { ...docsState.answers };
         saveStoredProgress();
         render();
       });
@@ -520,11 +547,15 @@ export function initDocsModule(containerEl) {
     const cat = docsState.categories.find((c) => (c.scenarios || []).some((s) => s.id === routeId));
     docsState.selectedCategoryId = cat?.id || docsState.selectedCategoryId;
     docsState.selectedScenarioId = routeId;
+    const savedChecks = getRouteChecks(routeId);
+    if (savedChecks.answers) {
+      docsState.answers = { ...savedChecks.answers };
+    }
     docsState.loading = true;
     docsState.error = '';
     render();
     try {
-      docsState.routeResult = await api.getDocsRoute(routeId, docsState.answers || {});
+      docsState.routeResult = await api.postDocsRoute(routeId, docsState.answers || {});
     } catch (err) {
       docsState.error = err.message || 'Не вдалося завантажити збережений маршрут.';
     } finally {

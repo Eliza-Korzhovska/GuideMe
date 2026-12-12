@@ -1,7 +1,7 @@
-import { api, enhanceCustomSelects, escapeHtml, formatServicePrice, openModal, showToast } from './api.js';
+import { api, enhanceCustomSelects, escapeHtml, formatServicePrice, loadDictionaries, openModal, showToast } from './api.js';
 import { getAccount, isFavorite, toggleFavorite } from './account.js';
 
-const LOCAL_CATEGORIES = [
+const DEFAULT_CATEGORIES = [
   {
     id: 'beauty',
     label: 'Краса та догляд',
@@ -39,19 +39,21 @@ const LOCAL_CATEGORIES = [
   }
 ];
 
-const ZHYTOMYR_DISTRICTS = [
-  'all',
+const DEFAULT_DISTRICTS = [
   'Центр',
+  'Богунія',
   'Польова',
   'Крошня',
-  'Богунія',
-  'Корбутівка',
-  'Сінний ринок',
   'Мальованка',
-  'Смолянка'
+  'Корбутівка',
+  'Мар’янівка',
+  'Смолянка',
+  'Вокзал'
 ];
 
 const localState = {
+  categories: DEFAULT_CATEGORIES,
+  districts: ['all', ...DEFAULT_DISTRICTS],
   filters: {
     search: '',
     category: 'all',
@@ -67,12 +69,28 @@ const localState = {
   error: ''
 };
 
+function getFallbackCoverForCategory(category) {
+  if (category === 'beauty') return '/images/card-beauty.svg';
+  if (category === 'markets') return '/images/card-market.svg';
+  return '/images/card-repair.svg';
+}
+
 function getCoverForService(svc) {
+  if (Array.isArray(svc.images) && svc.images[0]) return svc.images[0];
   if (svc.imageUrl) return svc.imageUrl;
   if (Array.isArray(svc.photos) && svc.photos[0]) return svc.photos[0];
-  if (svc.category === 'beauty') return '/images/card-beauty.svg';
-  if (svc.category === 'markets') return '/images/card-market.svg';
-  return '/images/card-repair.svg';
+  return getFallbackCoverForCategory(svc.category);
+}
+
+function formatSocialHref(network, raw) {
+  const val = String(raw || '').trim();
+  if (!val) return '';
+  if (/^(https?:|viber:|tg:|tel:)/i.test(val)) return val;
+  const clean = val.replace(/^@/, '');
+  if (network === 'telegram') return `https://t.me/${encodeURIComponent(clean)}`;
+  if (network === 'instagram') return `https://instagram.com/${encodeURIComponent(clean)}`;
+  if (network === 'viber') return `viber://chat?number=${encodeURIComponent(val.replace(/[^\d+]/g, ''))}`;
+  return val;
 }
 
 export function initLocalModule(containerEl) {
@@ -81,24 +99,20 @@ export function initLocalModule(containerEl) {
     localState.error = '';
     render();
     try {
+      const dicts = await loadDictionaries();
+      localState.categories = dicts.categories;
+      localState.districts = ['all', ...dicts.districts];
+
       const f = localState.filters;
       const res = await api.getServices({
         search: f.search.trim(),
         category: f.category,
+        subCategory: f.subcategory,
         district: f.district,
         maxPrice: f.useMaxPrice ? f.maxPrice : '',
         homeVisit: f.homeVisit
       });
-      let list = Array.isArray(res) ? res : (res?.services || []);
-      if (f.subcategory && f.subcategory !== 'all') {
-        const subTokens = f.subcategory.toLowerCase().split(/[\s/,()]+/).filter((w) => w.length >= 3);
-        list = list.filter((svc) => {
-          if (svc.subcategory === f.subcategory) return true;
-          const hay = `${svc.title || ''} ${svc.description || ''}`.toLowerCase();
-          return subTokens.some((tok) => hay.includes(tok));
-        });
-      }
-      localState.services = list;
+      localState.services = Array.isArray(res) ? res : (res?.services || []);
     } catch (err) {
       localState.error = err.message || 'Не вдалося завантажити каталог послуг.';
     } finally {
@@ -132,7 +146,7 @@ export function initLocalModule(containerEl) {
               <label class="field-label" for="local-cat-select">Категорія</label>
               <select id="local-cat-select" class="select">
                 <option value="all" ${f.category === 'all' ? 'selected' : ''}>Усі категорії</option>
-                ${LOCAL_CATEGORIES.map((c) => `<option value="${escapeHtml(c.id)}" ${f.category === c.id ? 'selected' : ''}>${escapeHtml(c.label)}</option>`).join('')}
+                ${localState.categories.map((c) => `<option value="${escapeHtml(c.id)}" ${f.category === c.id ? 'selected' : ''}>${escapeHtml(c.label)}</option>`).join('')}
               </select>
             </div>
 
@@ -140,7 +154,7 @@ export function initLocalModule(containerEl) {
               <label class="field-label" for="local-subcat-select">Підкатегорія</label>
               <select id="local-subcat-select" class="select">
                 <option value="all" ${f.subcategory === 'all' ? 'selected' : ''}>Усі підкатегорії</option>
-                ${(f.category === 'all' ? LOCAL_CATEGORIES : LOCAL_CATEGORIES.filter((c) => c.id === f.category)).map((c) => `
+                ${(f.category === 'all' ? localState.categories : localState.categories.filter((c) => c.id === f.category)).map((c) => `
                   <optgroup label="${escapeHtml(c.label)}">
                     ${c.subcategories.map((sub) => `<option value="${escapeHtml(sub)}" ${f.subcategory === sub ? 'selected' : ''}>${escapeHtml(sub)}</option>`).join('')}
                   </optgroup>
@@ -151,7 +165,7 @@ export function initLocalModule(containerEl) {
             <div class="field">
               <label class="field-label" for="local-dist-select">Район Житомира</label>
               <select id="local-dist-select" class="select">
-                ${ZHYTOMYR_DISTRICTS.map((d) => `<option value="${escapeHtml(d)}" ${f.district === d ? 'selected' : ''}>${d === 'all' ? 'Усі райони' : escapeHtml(d)}</option>`).join('')}
+                ${localState.districts.map((d) => `<option value="${escapeHtml(d)}" ${f.district === d ? 'selected' : ''}>${d === 'all' ? 'Усі райони' : escapeHtml(d)}</option>`).join('')}
               </select>
             </div>
 
@@ -208,7 +222,12 @@ export function initLocalModule(containerEl) {
             <article class="service-card">
               <div>
                 <div class="service-cover">
-                  <img src="${escapeHtml(getCoverForService(svc))}" alt="${escapeHtml(svc.title)}" loading="lazy" />
+                  <img
+                    src="${escapeHtml(getCoverForService(svc))}"
+                    alt="${escapeHtml(svc.title)}"
+                    loading="lazy"
+                    onerror="this.onerror=null;this.src='${escapeHtml(getFallbackCoverForCategory(svc.category))}'"
+                  />
                   <button type="button" class="fav-btn ${fav ? 'is-active' : ''}" data-fav-service="${escapeHtml(svc.id)}" aria-label="${fav ? 'Видалити з обраного' : 'Додати в обране'}" title="${fav ? 'Видалити з обраного' : 'Додати в обране'}">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="${fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
@@ -223,6 +242,7 @@ export function initLocalModule(containerEl) {
                   </div>
                   <h3 style="font-size: 1.08rem;">${escapeHtml(svc.title)}</h3>
                   <div style="font-size: 0.86rem; font-weight: 700; color: var(--burgundy);">${escapeHtml(svc.businessName)}</div>
+                  ${isPro && svc.promoText ? `<div class="promo-chip">${escapeHtml(svc.promoText)}</div>` : ''}
                   <p style="font-size: 0.88rem; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
                     ${escapeHtml(svc.description)}
                   </p>
@@ -307,8 +327,19 @@ export function initLocalModule(containerEl) {
       const svc = await api.getServiceById(serviceId);
       const reviews = svc.reviews || [];
       const hasRating = svc.rating !== null && svc.rating !== undefined && reviews.length > 0;
-      const certs = svc.certificates || svc.portfolioNote || '';
-      const phoneClean = String(svc.contacts || '').replace(/[^\d+]/g, '');
+      const certList = Array.isArray(svc.certificates)
+        ? svc.certificates.filter(Boolean)
+        : (svc.certificates ? [svc.certificates] : (svc.portfolioNote ? [svc.portfolioNote] : []));
+      const contactPhone = svc.phone || svc.contacts || '';
+      const phoneClean = String(contactPhone).replace(/[^\d+]/g, '');
+      const fallbackImg = getFallbackCoverForCategory(svc.category);
+      const images = Array.isArray(svc.images) && svc.images.length ? svc.images : [getCoverForService(svc)];
+      const socialLinks = svc.socialLinks || {};
+      const socialButtons = [
+        socialLinks.telegram ? { label: 'Telegram', href: formatSocialHref('telegram', socialLinks.telegram) } : null,
+        socialLinks.instagram ? { label: 'Instagram', href: formatSocialHref('instagram', socialLinks.instagram) } : null,
+        socialLinks.viber ? { label: 'Viber', href: formatSocialHref('viber', socialLinks.viber) } : null
+      ].filter(Boolean);
 
       openModal(`
         <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px;">
@@ -319,26 +350,67 @@ export function initLocalModule(containerEl) {
           <button type="button" class="btn btn-soft btn-sm" data-close-modal>✕</button>
         </div>
 
-        <img src="${escapeHtml(getCoverForService(svc))}" alt="${escapeHtml(svc.title)}" style="width: 100%; height: 190px; object-fit: cover; border-radius: var(--radius-md); margin-bottom: 14px;" />
+        <img
+          src="${escapeHtml(images[0])}"
+          alt="${escapeHtml(svc.title)}"
+          onerror="this.onerror=null;this.src='${escapeHtml(fallbackImg)}'"
+          style="width: 100%; height: 190px; object-fit: cover; border-radius: var(--radius-md); margin-bottom: ${images.length > 1 ? '8px' : '14px'};"
+        />
+
+        ${images.length > 1 ? `
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
+            ${images.slice(1, 6).map((imgUrl, idx) => `
+              <img
+                src="${escapeHtml(imgUrl)}"
+                alt="${escapeHtml(svc.title)} — фото ${idx + 2}"
+                onerror="this.style.display='none'"
+                style="width: 68px; height: 52px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border-subtle);"
+              />
+            `).join('')}
+          </div>
+        ` : ''}
 
         <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
           ${(svc.isPro || svc.isPromoted) ? `<span class="badge badge-pro">Business PRO</span>` : ''}
           <span class="badge">${escapeHtml(formatServicePrice(svc))}</span>
+          ${svc.subCategory ? `<span class="badge">${escapeHtml(svc.subCategory)}</span>` : ''}
           <span class="badge">${escapeHtml(svc.district || 'Житомир')}</span>
           ${svc.homeVisit ? `<span class="badge badge-ok">Виїзд на дім</span>` : ''}
           ${hasRating ? `<span class="badge">★ ${Number(svc.rating).toFixed(1)} (${reviews.length})</span>` : ''}
         </div>
 
+        ${svc.promoText ? `
+          <div class="alert alert-ok" style="margin-bottom: 12px;">
+            <strong>Спецпропозиція:</strong> ${escapeHtml(svc.promoText)}
+          </div>
+        ` : ''}
+
         <p style="margin-bottom: 14px;">${escapeHtml(svc.description)}</p>
 
         <div class="surface-soft" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; font-size: 0.92rem;">
           ${svc.address ? `<div><strong>Адреса:</strong> ${escapeHtml(svc.address)}</div>` : ''}
-          <div>
-            <strong>Контакти:</strong>
-            ${phoneClean.length >= 9 ? `<a href="tel:${escapeHtml(phoneClean)}" style="font-weight: 700;">${escapeHtml(svc.contacts)}</a>` : escapeHtml(svc.contacts)}
-          </div>
+          ${svc.schedule ? `<div><strong>Графік роботи:</strong> ${escapeHtml(svc.schedule)}</div>` : ''}
+          ${contactPhone ? `
+            <div>
+              <strong>Телефон:</strong>
+              ${phoneClean.length >= 9 ? `<a href="tel:${escapeHtml(phoneClean)}" style="font-weight: 700;">${escapeHtml(contactPhone)}</a>` : escapeHtml(contactPhone)}
+            </div>
+          ` : ''}
           ${svc.bookingMethod ? `<div><strong>Запис:</strong> ${escapeHtml(svc.bookingMethod)}</div>` : ''}
-          ${certs ? `<div><strong>Досвід та сертифікати:</strong> ${escapeHtml(certs)}</div>` : ''}
+          ${certList.length ? `
+            <div>
+              <strong>Досвід та сертифікати:</strong>
+              <ul style="margin: 4px 0 0; padding-left: 18px;">
+                ${certList.map((c) => `<li>${escapeHtml(c)}</li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+          ${(svc.googleMapsUrl || socialButtons.length) ? `
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px;">
+              ${svc.googleMapsUrl ? `<a href="${escapeHtml(svc.googleMapsUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Прокласти маршрут ↗</a>` : ''}
+              ${socialButtons.map((s) => `<a href="${escapeHtml(s.href)}" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-sm">${escapeHtml(s.label)} ↗</a>`).join('')}
+            </div>
+          ` : ''}
         </div>
 
         <div style="margin-bottom: 18px;">
