@@ -134,11 +134,11 @@ export function initBusinessModule(containerEl) {
             <div class="form-grid-2">
               <div class="field">
                 <label class="field-label" for="biz-name">Назва бізнесу або ім'я майстра *</label>
-                <input id="biz-name" type="text" required class="input" placeholder="Напр. Студія Аліни" value="${escapeHtml(d.businessName ?? (acc?.businessName || acc?.name || ''))}" />
+                <input id="biz-name" type="text" required class="input" value="${escapeHtml(d.businessName ?? (acc?.businessName || acc?.name || ''))}" />
               </div>
               <div class="field">
                 <label class="field-label" for="biz-title">Назва послуги *</label>
-                <input id="biz-title" type="text" required class="input" placeholder="Напр. Комбінований манікюр" value="${escapeHtml(d.title || '')}" />
+                <input id="biz-title" type="text" required class="input" value="${escapeHtml(d.title || '')}" />
               </div>
             </div>
 
@@ -167,11 +167,11 @@ export function initBusinessModule(containerEl) {
             <div class="form-grid-2">
               <div class="field">
                 <label class="field-label" for="biz-address">Адреса або орієнтир</label>
-                <input id="biz-address" type="text" class="input" placeholder="вул. Київська, 15" value="${escapeHtml(d.address || '')}" />
+                <input id="biz-address" type="text" class="input" value="${escapeHtml(d.address || '')}" />
               </div>
               <div class="field">
                 <label class="field-label" for="biz-phone">Телефон *</label>
-                <input id="biz-phone" type="text" required class="input" placeholder="+380 67 000 00 00" value="${escapeHtml(d.phone ?? (acc?.contact || ''))}" />
+                <input id="biz-phone" type="text" required class="input" value="${escapeHtml(d.phone ?? (acc?.contact || ''))}" />
               </div>
             </div>
 
@@ -182,7 +182,7 @@ export function initBusinessModule(containerEl) {
               </div>
               <div class="field">
                 <label class="field-label" for="biz-price-to">Ціна до (грн, опційно)</label>
-                <input id="biz-price-to" type="number" min="0" class="input" placeholder="Напр. 600" value="${escapeHtml(d.priceTo ?? '')}" />
+                <input id="biz-price-to" type="number" min="0" class="input" value="${escapeHtml(d.priceTo ?? '')}" />
               </div>
             </div>
 
@@ -193,7 +193,7 @@ export function initBusinessModule(containerEl) {
 
             <div class="field">
               <label class="field-label" for="biz-description">Опис послуги *</label>
-              <textarea id="biz-description" required class="textarea" placeholder="Розкажіть, що входить у послугу та які умови запису...">${escapeHtml(d.description || '')}</textarea>
+              <textarea id="biz-description" required class="textarea">${escapeHtml(d.description || '')}</textarea>
             </div>
 
             <div class="field">
@@ -216,37 +216,37 @@ export function initBusinessModule(containerEl) {
               <div class="form-grid-2">
                 <div class="field">
                   <label class="field-label" for="biz-schedule">Графік роботи</label>
-                  <input id="biz-schedule" type="text" class="input" placeholder="Пн–Сб: 09:00–20:00" value="${escapeHtml(d.schedule || '')}" ${pro ? '' : 'disabled'} />
+                  <input id="biz-schedule" type="text" class="input" value="${escapeHtml(d.schedule || '')}" ${pro ? '' : 'disabled'} />
                 </div>
                 <div class="field">
                   <label class="field-label" for="biz-promo">Акція / спецпропозиція</label>
-                  <input id="biz-promo" type="text" class="input" placeholder="-10% на перший візит" value="${escapeHtml(d.promoText || '')}" ${pro ? '' : 'disabled'} />
+                  <input id="biz-promo" type="text" class="input" value="${escapeHtml(d.promoText || '')}" ${pro ? '' : 'disabled'} />
                 </div>
               </div>
 
               <div class="form-grid-2" style="margin-top: 10px;">
                 <div class="field">
                   <label class="field-label" for="biz-maps-url">Посилання на Google Maps</label>
-                  <input id="biz-maps-url" type="url" class="input" placeholder="Автоматично з адреси, якщо порожньо" value="${escapeHtml(d.googleMapsUrl || '')}" ${pro ? '' : 'disabled'} />
+                  <input id="biz-maps-url" type="url" class="input" value="${escapeHtml(d.googleMapsUrl || '')}" ${pro ? '' : 'disabled'} />
                 </div>
                 <div class="field">
                   <label class="field-label" for="biz-certificates">Досвід / сертифікати (через кому)</label>
-                  <input id="biz-certificates" type="text" class="input" placeholder="Диплом майстра, 3 роки досвіду" value="${escapeHtml(d.certificatesText || '')}" ${pro ? '' : 'disabled'} />
+                  <input id="biz-certificates" type="text" class="input" value="${escapeHtml(d.certificatesText || '')}" ${pro ? '' : 'disabled'} />
                 </div>
               </div>
 
               <div class="form-grid-3" style="margin-top: 10px;">
                 <div class="field">
                   <label class="field-label" for="biz-tg">Telegram</label>
-                  <input id="biz-tg" type="text" class="input" placeholder="@username або посилання" value="${escapeHtml(d.telegram || '')}" ${pro ? '' : 'disabled'} />
+                  <input id="biz-tg" type="text" class="input" value="${escapeHtml(d.telegram || '')}" ${pro ? '' : 'disabled'} />
                 </div>
                 <div class="field">
                   <label class="field-label" for="biz-ig">Instagram</label>
-                  <input id="biz-ig" type="text" class="input" placeholder="@profile або посилання" value="${escapeHtml(d.instagram || '')}" ${pro ? '' : 'disabled'} />
+                  <input id="biz-ig" type="text" class="input" value="${escapeHtml(d.instagram || '')}" ${pro ? '' : 'disabled'} />
                 </div>
                 <div class="field">
                   <label class="field-label" for="biz-vb">Viber</label>
-                  <input id="biz-vb" type="text" class="input" placeholder="+380670000000" value="${escapeHtml(d.viber || '')}" ${pro ? '' : 'disabled'} />
+                  <input id="biz-vb" type="text" class="input" value="${escapeHtml(d.viber || '')}" ${pro ? '' : 'disabled'} />
                 </div>
               </div>
             </div>

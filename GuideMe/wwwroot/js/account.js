@@ -116,18 +116,18 @@ function renderAuthModal(mode = 'login', selectedRole = 'resident') {
       <div class="form-grid-2">
         <div class="field">
           <label class="field-label" for="acc-name">Ім'я *</label>
-          <input id="acc-name" type="text" required class="input" placeholder="Наприклад, Олександр" />
+          <input id="acc-name" type="text" required class="input" />
         </div>
         <div class="field">
           <label class="field-label" for="acc-contact">Email або телефон *</label>
-          <input id="acc-contact" type="text" required class="input" placeholder="you@example.com або +380..." />
+          <input id="acc-contact" type="text" required class="input" />
         </div>
       </div>
 
       ${selectedRole === 'business' ? `
         <div class="field">
           <label class="field-label" for="acc-biz-name">Назва бізнесу або ім'я майстра</label>
-          <input id="acc-biz-name" type="text" class="input" placeholder="Напр. Студія Аліни" />
+          <input id="acc-biz-name" type="text" class="input" />
         </div>
       ` : ''}
 
@@ -141,12 +141,12 @@ function renderAuthModal(mode = 'login', selectedRole = 'resident') {
         ${mode === 'register' ? `
           <div class="field">
             <label class="field-label" for="acc-pass">Пароль</label>
-            <input id="acc-pass" type="password" minlength="4" class="input" placeholder="Мінімум 4 символи" />
+            <input id="acc-pass" type="password" minlength="4" class="input" />
           </div>
         ` : `
           <div class="field">
             <label class="field-label" for="acc-pass">Пароль (необов'язково для швидкого входу)</label>
-            <input id="acc-pass" type="password" class="input" placeholder="••••••••" />
+            <input id="acc-pass" type="password" class="input" />
           </div>
         `}
       </div>
@@ -273,7 +273,7 @@ export function initAccountModule(containerEl) {
 
             <div class="field">
               <label class="field-label" for="prof-biz">Назва бізнесу (для ролі підприємця)</label>
-              <input id="prof-biz" type="text" class="input" value="${escapeHtml(user.businessName || '')}" placeholder="Необов'язково для мешканця" />
+              <input id="prof-biz" type="text" class="input" value="${escapeHtml(user.businessName || '')}" />
             </div>
 
             <div style="display: flex; justify-content: flex-start; margin-top: 4px;">
