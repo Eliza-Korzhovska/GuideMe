@@ -1,12 +1,16 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using GuideMe.Models;
+using GuideMe.Services;
+using Microsoft.AspNetCore.Mvc;
 
-namespace GuideMe.Controllers
+namespace GuideMe.Controllers;
+
+[ApiController]
+[Route("api/dictionaries")]
+public class DictionariesController(DictionaryService dictionaryService) : ControllerBase
 {
-    public class DictionariesController : Controller
+    [HttpGet]
+    public ActionResult<DictionariesData> Get()
     {
-        public IActionResult Index()
-        {
-            return View();
-        }
+        return Ok(dictionaryService.GetDictionaries());
     }
 }
