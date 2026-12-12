@@ -1,3 +1,344 @@
-{
-
-}
+[
+  {
+    "id": "srv-1",
+    "ownerId": "demo-user",
+    "businessName": "Олена • Манікюр Богунія",
+    "title": "Комбінований манікюр + покриття гель-лаком",
+    "category": "beauty",
+    "subCategory": "Манікюр і педикюр",
+    "district": "Богунія",
+    "address": "Богунія, район Панчішної фабрики (точну адресу надішлю при записі)",
+    "homeVisit": false,
+    "priceFrom": 400,
+    "priceTo": 500,
+    "phone": "+380 67 111 22 01",
+    "socialLinks": null,
+    "schedule": null,
+    "description": "Акуратний комбінований манікюр, укріплення базою та однотонне покриття. Інструменти проходять 3 етапи стерилізації в сухожарі.",
+    "images": [
+      "/images/samples/nails-1.jpg"
+    ],
+    "certificates": [],
+    "googleMapsUrl": null,
+    "promoText": null,
+    "isPro": false,
+    "viewsCount": 19,
+    "rating": 4.5,
+    "reviewsCount": 2,
+    "reviews": [
+      {
+        "id": "rev-101",
+        "authorName": "Анна",
+        "rating": 5,
+        "comment": "Дуже охайна робота, покриття тримається вже 3 тижні без сколів.",
+        "createdAt": "2026-12-04"
+      },
+      {
+        "id": "rev-102",
+        "authorName": "Вікторія",
+        "rating": 4,
+        "comment": "Гарний манікюр за приємну ціну, єдине — трохи шукала під’їзд перший раз.",
+        "createdAt": "2026-12-08"
+      }
+    ]
+  },
+  {
+    "id": "srv-2",
+    "ownerId": "owner-luna",
+    "businessName": "Luna Nails Studio",
+    "title": "Манікюр, укріплення гелем та дизайн",
+    "category": "beauty",
+    "subCategory": "Манікюр і педикюр",
+    "district": "Центр",
+    "address": "вул. Київська, 77, офіс 14",
+    "homeVisit": false,
+    "priceFrom": 450,
+    "priceTo": 650,
+    "phone": "+380 97 234 56 78",
+    "socialLinks": {
+      "telegram": "https://t.me/lunanails_zt",
+      "instagram": "https://instagram.com/lunanails_zt"
+    },
+    "schedule": "Пн–Сб: 09:00–20:00",
+    "description": "Повний спектр нігтьового сервісу в центрі Житомира: комбінований манікюр, укріплення твердим гелем, френч та мінімалістичні дизайни. Кава, чай і швидка робота за 1.5 години.",
+    "images": [
+      "/images/samples/nails-pro-1.jpg",
+      "/images/samples/nails-pro-2.jpg",
+      "/images/samples/nails-pro-3.jpg"
+    ],
+    "certificates": [
+      "Базовий курс «Ідеальний комбінований манікюр» (2023)",
+      "Підвищення кваліфікації «Укріплення гелем без відшарувань» (2025)"
+    ],
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Житомир,+вул.+Київська,+77",
+    "promoText": "-10% на перший візит для клієнтів із GuideMe",
+    "isPro": true,
+    "viewsCount": 54,
+    "rating": 4.7,
+    "reviewsCount": 3,
+    "reviews": [
+      {
+        "id": "rev-201",
+        "authorName": "Софія",
+        "rating": 5,
+        "comment": "Зручно, що одразу відкрила маршрут на карті. Робота супер, дуже чистий кабінет!",
+        "createdAt": "2026-12-01"
+      },
+      {
+        "id": "rev-202",
+        "authorName": "Дарина",
+        "rating": 5,
+        "comment": "Зробили френч за півтори години, дали обіцяну знижку -10%.",
+        "createdAt": "2026-12-05"
+      },
+      {
+        "id": "rev-203",
+        "authorName": "Катерина",
+        "rating": 4,
+        "comment": "Все сподобалось, але записуватися краще за тиждень, бо вільні вікна швидко розбирають.",
+        "createdAt": "2026-12-09"
+      }
+    ]
+  },
+  {
+    "id": "srv-3",
+    "ownerId": "owner-marina",
+    "businessName": "Марина Коваль • Brow Artist",
+    "title": "Корекція, фарбування та ламінування брів",
+    "category": "beauty",
+    "subCategory": "Брови та вії",
+    "district": "Польова",
+    "address": "майдан Польовий, 10 (також виїжджаю на дім по місту)",
+    "homeVisit": true,
+    "priceFrom": 300,
+    "priceTo": 550,
+    "phone": "+380 63 456 78 90",
+    "socialLinks": {
+      "telegram": "https://t.me/marina_brows_zt",
+      "instagram": "https://instagram.com/marina_brows_zt"
+    },
+    "schedule": "Вт–Нд: 10:00–19:00",
+    "description": "Природні брови без перетемнення. Працюю якісними фарбами та складами для ламінування. Можливий виїзд до клієнта на дім (доплата +100 грн).",
+    "images": [
+      "/images/samples/brows-1.jpg",
+      "/images/samples/brows-2.jpg"
+    ],
+    "certificates": [
+      "Диплом майстра-бровіста (Київ, 2024)",
+      "Сертифікат «Ламінування брів та вій PRO» (2025)"
+    ],
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Житомир,+майдан+Польовий,+10",
+    "promoText": "Корекція + фарбування за 300 грн у будні до 13:00",
+    "isPro": true,
+    "viewsCount": 38,
+    "rating": 4.5,
+    "reviewsCount": 2,
+    "reviews": [
+      {
+        "id": "rev-301",
+        "authorName": "Ірина",
+        "rating": 5,
+        "comment": "Виїзд на дім дуже виручив, поки сиділа з дитиною. Брови виглядають максимально натурально.",
+        "createdAt": "2026-12-03"
+      },
+      {
+        "id": "rev-302",
+        "authorName": "Оксана",
+        "rating": 4,
+        "comment": "Результат гарний, майстер приємна у спілкуванні.",
+        "createdAt": "2026-12-07"
+      }
+    ]
+  },
+  {
+    "id": "srv-4",
+    "ownerId": "owner-halyna",
+    "businessName": "Домашня молочка пані Галини",
+    "title": "Свіжий сир, сметана та домашнє молоко",
+    "category": "markets",
+    "subCategory": "Домашня молочка та сири",
+    "district": "Центр",
+    "address": "Житній ринок, молочний павільйон, 2 ряд, місце 14",
+    "homeVisit": false,
+    "priceFrom": 45,
+    "priceTo": 180,
+    "phone": "+380 96 321 44 55",
+    "socialLinks": null,
+    "schedule": null,
+    "description": "Привожу свіжу домашню молочку з власного господарства щосереди, п’ятниці та суботи з 07:30 до 13:00. Можна попередньо відкласти по телефону.",
+    "images": [
+      "/images/samples/milk-1.jpg"
+    ],
+    "certificates": [],
+    "googleMapsUrl": null,
+    "promoText": null,
+    "isPro": false,
+    "viewsCount": 41,
+    "rating": 4.7,
+    "reviewsCount": 3,
+    "reviews": [
+      {
+        "id": "rev-401",
+        "authorName": "Наталія",
+        "rating": 5,
+        "comment": "Беру тут сир на сирники вже пів року — завжди свіжий і не кислий.",
+        "createdAt": "2026-11-28"
+      },
+      {
+        "id": "rev-402",
+        "authorName": "Максим",
+        "rating": 5,
+        "comment": "Сметана густа, як у бабусі в селі. Головне приходити до 11:00, бо швидко розбирають.",
+        "createdAt": "2026-12-02"
+      },
+      {
+        "id": "rev-403",
+        "authorName": "Ольга",
+        "rating": 4,
+        "comment": "Дуже смачно, але в суботу буває черга.",
+        "createdAt": "2026-12-06"
+      }
+    ]
+  },
+  {
+    "id": "srv-5",
+    "ownerId": "owner-honey",
+    "businessName": "Пасіка Полісся",
+    "title": "Натуральний мед (липа, гречка, різнотрав’я) та пилок",
+    "category": "markets",
+    "subCategory": "Мед і продукти бджільництва",
+    "district": "Крошня",
+    "address": "вул. Покровська, 135 (самовивіз або доставка додому по Житомиру)",
+    "homeVisit": true,
+    "priceFrom": 160,
+    "priceTo": 550,
+    "phone": "+380 98 555 12 34",
+    "socialLinks": {
+      "telegram": "https://t.me/pasika_polissia_zt",
+      "viber": "viber://chat?number=%2B380985551234"
+    },
+    "schedule": "Щодня: 09:00–19:00",
+    "description": "Сімейна пасіка в Житомирському районі. Натуральний мед без домішок і підігріву, бджолиний пилок, віск та подарункові набори. Безкоштовна доставка по Крошні та Центру від 1 літра.",
+    "images": [
+      "/images/samples/honey-1.jpg",
+      "/images/samples/honey-2.jpg"
+    ],
+    "certificates": [
+      "Паспорт пасіки та щорічний ветеринарний аналіз якості меду (2026)"
+    ],
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Житомир,+вул.+Покровська,+135",
+    "promoText": "При замовленні від 1 л — баночка крем-меду 100 г у подарунок",
+    "isPro": true,
+    "viewsCount": 29,
+    "rating": 5.0,
+    "reviewsCount": 2,
+    "reviews": [
+      {
+        "id": "rev-501",
+        "authorName": "Тетяна",
+        "rating": 5,
+        "comment": "Гречаний мед неймовірний! Привезли прямо до під’їзду в той же вечір.",
+        "createdAt": "2026-12-04"
+      },
+      {
+        "id": "rev-502",
+        "authorName": "Андрій",
+        "rating": 5,
+        "comment": "Замовляв на подарунок, ще й поклали бонусну баночку крем-меду. Рекомендую.",
+        "createdAt": "2026-12-09"
+      }
+    ]
+  },
+  {
+    "id": "srv-6",
+    "ownerId": "owner-shoes",
+    "businessName": "Майстерня «Чобіток»",
+    "title": "Ремонт взуття, заміна набійок та блискавок",
+    "category": "household",
+    "subCategory": "Ремонт взуття та сумок",
+    "district": "Центр",
+    "address": "вул. Велика Бердичівська, 32 (вхід з двору)",
+    "homeVisit": false,
+    "priceFrom": 150,
+    "priceTo": 450,
+    "phone": "+380 93 777 88 11",
+    "socialLinks": null,
+    "schedule": null,
+    "description": "Прошивка підошви, заміна набійок, ремонт замків на зимових чоботах і рюкзаках. Звичайний термін виконання 2–3 дні.",
+    "images": [
+      "/images/samples/shoes-1.jpg"
+    ],
+    "certificates": [],
+    "googleMapsUrl": null,
+    "promoText": null,
+    "isPro": false,
+    "viewsCount": 22,
+    "rating": 3.5,
+    "reviewsCount": 2,
+    "reviews": [
+      {
+        "id": "rev-601",
+        "authorName": "Сергій",
+        "rating": 4,
+        "comment": "Підошву прошили міцно й недорого, але оплата тільки готівкою.",
+        "createdAt": "2026-11-30"
+      },
+      {
+        "id": "rev-602",
+        "authorName": "Марія",
+        "rating": 3,
+        "comment": "Замок замінили нормально, але замість 2 днів довелося чекати 4 дні.",
+        "createdAt": "2026-12-07"
+      }
+    ]
+  },
+  {
+    "id": "srv-7",
+    "ownerId": "owner-atelier",
+    "businessName": "Ательє «Ниточка»",
+    "title": "Підшив одягу, заміна блискавок, дрібний ремонт",
+    "category": "household",
+    "subCategory": "Ательє, пошив і підшив одягу",
+    "district": "Польова",
+    "address": "вул. Вітрука, 9б",
+    "homeVisit": false,
+    "priceFrom": 120,
+    "priceTo": 500,
+    "phone": "+380 68 901 23 45",
+    "socialLinks": {
+      "telegram": "https://t.me/nytochka_zt",
+      "instagram": "https://instagram.com/nytochka_atelier_zt"
+    },
+    "schedule": "Пн–Пт: 09:00–18:00, Сб: 10:00–15:00",
+    "description": "Професійний ремонт і підгонка одягу по фігурі: підшив джинсів зі збереженням рідного краю, заміна блискавок у пуховиках, реставрація трикотажу.",
+    "images": [
+      "/images/samples/atelier-1.jpg",
+      "/images/samples/atelier-2.jpg"
+    ],
+    "certificates": [
+      "12 років досвіду закрійниці-кравчині, диплом швейного виробництва"
+    ],
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Житомир,+вул.+Вітрука,+9б",
+    "promoText": "Терміновий підшив джинсів за 2 години без доплати",
+    "isPro": true,
+    "viewsCount": 31,
+    "rating": 5.0,
+    "reviewsCount": 2,
+    "reviews": [
+      {
+        "id": "rev-701",
+        "authorName": "Юлія",
+        "rating": 5,
+        "comment": "Підшили зимове пальто ідеально, шов взагалі непомітний. Ще й вклалися точно в обіцяний час.",
+        "createdAt": "2026-12-05"
+      },
+      {
+        "id": "rev-702",
+        "authorName": "Дмитро",
+        "rating": 5,
+        "comment": "Врятували куртку із зламаною блискавкою за один день. Дякую!",
+        "createdAt": "2026-12-10"
+      }
+    ]
+  }
+]
