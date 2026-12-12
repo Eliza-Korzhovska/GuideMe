@@ -1,10 +1,218 @@
-﻿<!DOCTYPE html>
-<html>
+<!DOCTYPE html>
+<html lang="uk">
 <head>
-    <meta charset="utf-8" />
-    <title></title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#542C35" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="description" content="GuideMe — твій провідник у житті міста: документи, державні маршрути та локальні послуги Житомира." />
+  <title>GuideMe — Твій провідник у житті міста</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/images/icon-192.png" />
+  <link rel="apple-touch-icon" href="/images/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#docs" class="brand-logo" id="brand-home-link" aria-label="GuideMe">
+        <span class="brand-mark">G</span>
+        <span class="brand-text">
+          <strong>GuideMe</strong>
+          <small>Житомир</small>
+        </span>
+      </a>
 
+      <div class="header-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="header-business-btn" hidden>Кабінет підприємця</button>
+        <button type="button" class="btn btn-primary btn-sm" id="account-btn" aria-label="Акаунт">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+          <span id="account-btn-label">Увійти</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <div class="container">
+      <!-- Hero / Welcome Bento Banner (Muted Burgundy & Cream + Seal Mascots) -->
+      <section class="hero-banner" id="hero-banner">
+        <div class="hero-copy">
+          <div class="hero-kicker">Пілотне місто: Житомир · Менше бюрократії, більше життя</div>
+          <h1>Твій провідник у <span class="editorial-accent">житті міста</span> та документах</h1>
+          <p>Розбирайся з правами, виплатами й документами без стресу, а ще знаходь перевірених локальних майстрів та ринки свого району.</p>
+          <div class="hero-actions" id="hero-actions">
+            <button type="button" class="btn btn-primary" data-jump="docs">Документи та маршрути</button>
+            <button type="button" class="btn btn-secondary" data-jump="local">Послуги Житомира</button>
+          </div>
+        </div>
+        <div class="hero-art">
+          <img src="/images/hero-seals.svg" alt="Маскоти GuideMe — Діловий тюлень і маленьке тюленя" />
+        </div>
+      </section>
+
+      <!-- Module Views -->
+      <section id="view-docs" class="module-view active" aria-label="Модуль документів"></section>
+      <section id="view-local" class="module-view" aria-label="Модуль локальних послуг" hidden></section>
+      <section id="view-business" class="module-view" aria-label="Кабінет підприємця" hidden></section>
+    </div>
+  </main>
+
+  <!-- Fixed Mobile Bottom Navigation (< 768px) -->
+  <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Мобільна навігація">
+    <button type="button" class="bottom-tab active" data-tab="docs">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v18M5 7h14M5 7l-2.5 6a3 3 0 0 0 5 0L5 7Zm14 0-2.5 6a3 3 0 0 0 5 0L19 7ZM8 21h8"/></svg>
+      <span>Документи</span>
+    </button>
+    <button type="button" class="bottom-tab" data-tab="local">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span>Послуги</span>
+    </button>
+  </nav>
+
+  <!-- Shared Modal Host -->
+  <div class="modal-backdrop" id="modal-backdrop" hidden role="dialog" aria-modal="true">
+    <div class="modal-card" id="modal-card"></div>
+  </div>
+
+  <!-- Toast Region -->
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script type="module">
+    import { initDocsModule } from '/js/docs.js';
+    import { initLocalModule } from '/js/local.js';
+    import { initBusinessModule } from '/js/business.js';
+    import { getAccount, openAccountModal } from '/js/account.js';
+    import { showToast } from '/js/api.js';
+
+    const existingAcc = getAccount();
+    const state = {
+      role: existingAcc?.role === 'business' ? 'business' : 'resident', // 'resident' | 'business'
+      tab: 'docs'       // 'docs' | 'local' | 'business'
+    };
+
+    const viewDocs = document.getElementById('view-docs');
+    const viewLocal = document.getElementById('view-local');
+    const viewBusiness = document.getElementById('view-business');
+    const bottomNav = document.getElementById('mobile-bottom-nav');
+    const headerBusinessBtn = document.getElementById('header-business-btn');
+    const accountBtn = document.getElementById('account-btn');
+    const accountBtnLabel = document.getElementById('account-btn-label');
+
+    function syncAccountButton() {
+      const user = getAccount();
+      if (accountBtnLabel) {
+        accountBtnLabel.textContent = user ? user.name.split(' ')[0] : 'Увійти';
+      }
+      if (accountBtn) {
+        accountBtn.classList.toggle('btn-secondary', Boolean(user));
+        accountBtn.classList.toggle('btn-primary', !user);
+      }
+    }
+
+    function syncViews() {
+      const isBusiness = state.role === 'business';
+      const user = getAccount();
+      bottomNav.hidden = isBusiness;
+
+      viewDocs.hidden = isBusiness || state.tab !== 'docs';
+      viewLocal.hidden = isBusiness || state.tab !== 'local';
+      viewBusiness.hidden = !isBusiness;
+
+      viewDocs.classList.toggle('active', !viewDocs.hidden);
+      viewLocal.classList.toggle('active', !viewLocal.hidden);
+      viewBusiness.classList.toggle('active', !viewBusiness.hidden);
+
+      if (headerBusinessBtn) {
+        headerBusinessBtn.hidden = user?.role !== 'business';
+        headerBusinessBtn.classList.toggle('btn-primary', isBusiness);
+        headerBusinessBtn.classList.toggle('btn-secondary', !isBusiness);
+      }
+
+      document.querySelectorAll('[data-tab]').forEach((btn) => {
+        btn.classList.toggle('active', !isBusiness && btn.dataset.tab === state.tab);
+      });
+
+      document.querySelectorAll('[data-jump]').forEach((btn) => {
+        const isActive = !isBusiness && btn.dataset.jump === state.tab;
+        btn.classList.toggle('btn-primary', isActive);
+        btn.classList.toggle('btn-secondary', !isActive);
+      });
+    }
+
+    function setRole(role) {
+      state.role = role === 'business' ? 'business' : 'resident';
+      syncViews();
+      if (state.role === 'business') {
+        window.dispatchEvent(new CustomEvent('guideme:enter-business'));
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setTab(tab) {
+      state.role = 'resident';
+      state.tab = tab === 'local' ? 'local' : 'docs';
+      syncViews();
+      if (state.tab === 'local') {
+        window.dispatchEvent(new CustomEvent('guideme:enter-local'));
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => setTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll('[data-jump]').forEach((btn) => {
+      btn.addEventListener('click', () => setTab(btn.dataset.jump));
+    });
+
+    headerBusinessBtn?.addEventListener('click', () => setRole('business'));
+
+    document.getElementById('brand-home-link')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      setTab('docs');
+    });
+
+    accountBtn?.addEventListener('click', () => openAccountModal('profile'));
+
+    window.addEventListener('guideme:account-changed', (e) => {
+      syncAccountButton();
+      const user = e.detail;
+      if (!user) state.tab = 'docs';
+      setRole(user?.role === 'business' ? 'business' : 'resident');
+    });
+
+    window.addEventListener('guideme:switch-to-business', () => {
+      const user = getAccount();
+      if (user?.role === 'business') {
+        setRole('business');
+      } else {
+        showToast(user ? 'Змініть роль на «Підприємець» у профілі.' : 'Зареєструйтеся як підприємець, щоб відкрити кабінет.');
+        openAccountModal('profile', 'business');
+      }
+    });
+    window.addEventListener('guideme:switch-to-local', () => setTab('local'));
+    window.addEventListener('guideme:open-service', () => setTab('local'));
+    window.addEventListener('guideme:open-doc-route', () => setTab('docs'));
+
+    // Initialize modules
+    initDocsModule(viewDocs);
+    initLocalModule(viewLocal);
+    initBusinessModule(viewBusiness);
+    syncAccountButton();
+    syncViews();
+
+    // Register PWA Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>

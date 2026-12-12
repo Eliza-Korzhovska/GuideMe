@@ -1,0 +1,20 @@
+<svg viewBox="0 0 220 190" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Маленьке тюленя">
+  <circle cx="110" cy="98" r="82" fill="#FFFFFF" fill-opacity="0.24"/>
+  <path d="M52 182C52 132 76 108 112 108C148 108 172 132 172 182H52Z" fill="#FFFDFB" stroke="#30282A" stroke-width="3"/>
+  <ellipse cx="112" cy="78" rx="48" ry="42" fill="#FFFDFB" stroke="#30282A" stroke-width="3"/>
+  <rect x="76" y="40" width="30" height="18" rx="7" fill="#542C35" stroke="#30282A" stroke-width="2.4"/>
+  <rect x="116" y="40" width="30" height="18" rx="7" fill="#542C35" stroke="#30282A" stroke-width="2.4"/>
+  <path d="M106 49H116" stroke="#30282A" stroke-width="2.6"/>
+  <ellipse cx="80" cy="88" rx="7.5" ry="4.5" fill="#E8D5D5"/>
+  <ellipse cx="144" cy="88" rx="7.5" ry="4.5" fill="#E8D5D5"/>
+  <circle cx="94" cy="74" r="5" fill="#30282A"/>
+  <circle cx="92.5" cy="72.5" r="1.6" fill="#FFFFFF"/>
+  <circle cx="130" cy="74" r="5" fill="#30282A"/>
+  <circle cx="128.5" cy="72.5" r="1.6" fill="#FFFFFF"/>
+  <ellipse cx="112" cy="88" rx="13" ry="9" fill="#F4E8E5"/>
+  <ellipse cx="112" cy="83" rx="5.5" ry="3.8" fill="#30282A"/>
+  <path d="M112 87V91M106 91C109 94 111 93 112 91C113 93 115 94 118 91" stroke="#30282A" stroke-width="2.2" stroke-linecap="round"/>
+  <rect x="148" y="128" width="36" height="44" rx="8" fill="#E8D5D5" stroke="#30282A" stroke-width="2.8"/>
+  <path d="M158 128C158 118 174 118 174 128" stroke="#30282A" stroke-width="2.8" fill="none"/>
+  <circle cx="166" cy="150" r="5" fill="#80505A"/>
+</svg>
