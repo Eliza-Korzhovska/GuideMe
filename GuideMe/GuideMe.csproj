@@ -6,4 +6,16 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Folder Include="wwwroot\images\icons\" />
+    <Folder Include="wwwroot\images\samples\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="wwwroot\js\api.js" />
+    <None Include="wwwroot\js\business.js" />
+    <None Include="wwwroot\js\docs.js" />
+    <None Include="wwwroot\js\local.js" />
+  </ItemGroup>
+
 </Project>
