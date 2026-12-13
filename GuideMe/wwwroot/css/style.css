@@ -1748,7 +1748,7 @@ select.select.sr-only {
   inset: 0;
   pointer-events: none;
   overflow: hidden;
-  z-index: 0;
+  z-index: 50;
 }
 
 .snow-flake {
@@ -1757,11 +1757,11 @@ select.select.sr-only {
   width: 15px;
   height: 15px;
   fill: none;
-  stroke: rgba(163, 109, 117, 0.48);
-  stroke-width: 2.3;
+  stroke: rgba(163, 109, 117, 0.42);
+  stroke-width: 2.2;
   stroke-linecap: round;
   filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.98));
-  opacity: 0.9;
+  opacity: 0.65;
   animation: snowFall linear infinite;
 }
 
@@ -1791,22 +1791,9 @@ select.select.sr-only {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .snow-flake,
   .light-dot {
     animation: none;
   }
-  .snow-flake.f1  { top: 14%; }
-  .snow-flake.f2  { top: 42%; }
-  .snow-flake.f3  { top: 26%; }
-  .snow-flake.f4  { top: 72%; }
-  .snow-flake.f5  { top: 18%; }
-  .snow-flake.f6  { top: 58%; }
-  .snow-flake.f7  { top: 34%; }
-  .snow-flake.f8  { top: 82%; }
-  .snow-flake.f9  { top: 22%; }
-  .snow-flake.f10 { top: 64%; }
-  .snow-flake.f11 { top: 46%; }
-  .snow-flake.f12 { top: 76%; }
 }
 
 /* ===== SUBSCRIPTION PLANS & PHOTO GALLERIES ===== */
