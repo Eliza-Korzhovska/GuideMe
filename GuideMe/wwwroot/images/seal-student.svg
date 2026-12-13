@@ -6,8 +6,10 @@
   <ellipse cx="110" cy="82" rx="48" ry="40" fill="#FFFDFB" stroke="#30282A" stroke-width="3"/>
   <path d="M78 48V36C78 31 92 27 110 27C128 27 142 31 142 36V48C124 44 96 44 78 48Z" fill="#542C35" stroke="#30282A" stroke-width="2.6"/>
   <path d="M110 14L162 29L110 44L58 29L110 14Z" fill="#80505A" stroke="#30282A" stroke-width="2.8" stroke-linejoin="round"/>
-  <path d="M110 29L152 34V56" stroke="#C49BA0" stroke-width="2.6" stroke-linecap="round"/>
-  <ellipse cx="152" cy="59" rx="4.5" ry="6" fill="#A36D75" stroke="#30282A" stroke-width="2"/>
+  <path d="M110 29L152 34V56" stroke="#C59B57" stroke-width="2.8" stroke-linecap="round"/>
+  <ellipse cx="152" cy="59" rx="5" ry="6.5" fill="#D6B272" stroke="#30282A" stroke-width="2"/>
+  <path d="M42 54V66M36.8 57L47.2 63M47.2 57L36.8 63" stroke="#C59B57" stroke-width="2" stroke-linecap="round" stroke-opacity="0.75"/>
+  <path d="M178 72V84M172.8 75L183.2 81M183.2 75L172.8 81" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-opacity="0.85"/>
   <ellipse cx="78" cy="92" rx="7.5" ry="4.5" fill="#E8D5D5"/>
   <ellipse cx="142" cy="92" rx="7.5" ry="4.5" fill="#E8D5D5"/>
   <circle cx="92" cy="78" r="5" fill="#30282A"/>

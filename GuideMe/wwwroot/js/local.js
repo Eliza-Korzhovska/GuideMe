@@ -138,7 +138,7 @@ export function initLocalModule(containerEl) {
         <aside class="filters-panel" aria-label="Фільтри послуг">
           <div class="field">
             <label class="field-label" for="local-search-input">Пошук</label>
-            <input id="local-search-input" type="search" class="input" value="${escapeHtml(f.search)}" placeholder="Манікюр, мед, ремонт взуття..." />
+            <input id="local-search-input" type="search" class="input" value="${escapeHtml(f.search)}" />
           </div>
 
           <div class="filters-body ${localState.filtersOpenMobile ? 'open' : ''}">
@@ -435,7 +435,7 @@ export function initLocalModule(containerEl) {
           <div class="form-grid-2">
             <div class="field">
               <label class="field-label" for="rev-author">Ваше ім'я</label>
-              <input id="rev-author" type="text" required class="input" placeholder="Наприклад, Марія" value="${escapeHtml(getAccount()?.name || '')}" />
+              <input id="rev-author" type="text" required class="input" value="${escapeHtml(getAccount()?.name || '')}" />
             </div>
             <div class="field">
               <span class="field-label" id="rev-rating-label">Оцінка (1–5)</span>
@@ -461,7 +461,7 @@ export function initLocalModule(containerEl) {
           </div>
           <div class="field">
             <label class="field-label" for="rev-comment">Коментар</label>
-            <textarea id="rev-comment" required class="textarea" style="min-height: 70px;" placeholder="Поділіться враженням про якість та ціну..."></textarea>
+            <textarea id="rev-comment" required class="textarea" style="min-height: 70px;"></textarea>
           </div>
           <button type="submit" class="btn btn-primary btn-sm" style="align-self: flex-start;">Опублікувати відгук</button>
         </form>
