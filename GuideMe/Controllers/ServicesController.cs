@@ -6,8 +6,12 @@ namespace GuideMe.Controllers;
 
 [ApiController]
 [Route("api/services")]
-public class ServicesController(ServicesRepository repository) : ControllerBase
+public class ServicesController(ServicesRepository repository, IWebHostEnvironment env) : ControllerBase
 {
+    private static readonly HashSet<string> AllowedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg", ".jpeg", ".png", ".webp"
+    };
     [HttpGet]
     public ActionResult<List<ServiceItem>> GetAll([FromQuery] ServiceFilterQuery query)
     {
@@ -24,6 +28,51 @@ public class ServicesController(ServicesRepository repository) : ControllerBase
         }
 
         return Ok(service);
+    }
+
+    [HttpPost("upload")]
+    [RequestSizeLimit(40_000_000)]
+    public async Task<ActionResult<object>> UploadImages([FromForm] List<IFormFile> files)
+    {
+        if (files is null || files.Count == 0)
+        {
+            return BadRequest(new { message = "Оберіть хоча б одне зображення для завантаження." });
+        }
+
+        if (files.Count > 15)
+        {
+            return BadRequest(new { message = "За один раз можна завантажити не більше 15 зображень." });
+        }
+
+        var webRoot = string.IsNullOrWhiteSpace(env.WebRootPath)
+            ? Path.Combine(env.ContentRootPath, "wwwroot")
+            : env.WebRootPath;
+        var uploadsDir = Path.Combine(webRoot, "uploads");
+        Directory.CreateDirectory(uploadsDir);
+
+        var urls = new List<string>();
+        foreach (var file in files)
+        {
+            if (file.Length <= 0 || file.Length > 10_000_000)
+            {
+                return BadRequest(new { message = "Розмір кожного зображення має бути до 10 МБ." });
+            }
+
+            var ext = Path.GetExtension(file.FileName);
+            if (string.IsNullOrWhiteSpace(ext) || !AllowedImageExtensions.Contains(ext))
+            {
+                return BadRequest(new { message = "Дозволені лише зображення у форматах JPG, PNG або WEBP." });
+            }
+
+            var safeName = $"{Guid.NewGuid():N}{ext.ToLowerInvariant()}";
+            var fullPath = Path.Combine(uploadsDir, safeName);
+            await using var stream = new FileStream(fullPath, FileMode.Create);
+            await file.CopyToAsync(stream);
+
+            urls.Add($"/uploads/{safeName}");
+        }
+
+        return Ok(new { urls });
     }
 
     [HttpPost]

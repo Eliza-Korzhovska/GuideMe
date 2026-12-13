@@ -33,6 +33,7 @@ public class ServiceItem
     public string Description { get; set; } = string.Empty;
     public List<string> Images { get; set; } = [];
     public List<string> Certificates { get; set; } = [];
+    public List<string> CertificateImages { get; set; } = [];
     public string? GoogleMapsUrl { get; set; }
     public string? PromoText { get; set; }
     public bool IsPro { get; set; }
@@ -63,6 +64,7 @@ public class CreateServiceRequest
     public SocialLinks? SocialLinks { get; set; }
     public string? Schedule { get; set; }
     public List<string>? Certificates { get; set; }
+    public List<string>? CertificateImages { get; set; }
     public string? PromoText { get; set; }
 }
 

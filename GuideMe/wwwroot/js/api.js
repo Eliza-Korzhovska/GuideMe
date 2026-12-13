@@ -165,6 +165,29 @@ export const api = {
     });
   },
 
+  // POST /api/services/upload
+  async uploadServiceImages(files) {
+    const formData = new FormData();
+    Array.from(files || []).forEach((f) => formData.append('files', f));
+    const response = await fetch('/api/services/upload', {
+      method: 'POST',
+      body: formData
+    });
+    const text = await response.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = null;
+    }
+    if (!response.ok) {
+      const err = new Error(data?.message || data?.error || `Помилка завантаження (${response.status})`);
+      err.status = response.status;
+      throw err;
+    }
+    return data?.urls || [];
+  },
+
   // 6. DELETE /api/services/{id}
   deleteService(id) {
     return apiFetch(`/api/services/${encodeURIComponent(id)}`, {

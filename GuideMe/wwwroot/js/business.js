@@ -59,6 +59,8 @@ const bizState = {
   tariffPlan: 'free', // 'free' | 'pro-monthly' | 'pro-yearly'
   selectedCategory: 'beauty',
   services: [],
+  workPhotos: [],
+  certPhotos: [],
   loading: false,
   submitting: false,
   error: '',
@@ -67,7 +69,31 @@ const bizState = {
 };
 
 function getOwnerId() {
-  return getAccount()?.ownerId || 'demo-user';
+  const acc = getAccount();
+  if (acc?.ownerId) return acc.ownerId;
+  return 'guest-biz';
+}
+
+function fileToCompressedDataUrl(file, maxSide = 1100) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = () => resolve(String(reader.result || ''));
+      img.src = String(reader.result || '');
+    };
+    reader.onerror = () => resolve('');
+    reader.readAsDataURL(file);
+  });
 }
 
 export function initBusinessModule(containerEl) {
@@ -122,7 +148,7 @@ export function initBusinessModule(containerEl) {
       ${bizState.error ? `
         <div class="alert alert-err" style="margin-bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
           <span>${escapeHtml(bizState.error)}</span>
-          ${bizState.isLimitError ? `<button type="button" class="btn btn-primary btn-sm" id="biz-limit-tariffs-btn">Активувати Business Pro</button>` : ''}
+          ${bizState.isLimitError ? `<button type="button" class="btn btn-primary btn-sm" id="biz-limit-tariffs-btn">Перейти на Business Pro</button>` : ''}
         </div>
       ` : ''}
 
@@ -197,11 +223,31 @@ export function initBusinessModule(containerEl) {
             </div>
 
             <div class="field">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <label class="field-label" for="biz-photos-input">Фото готових робіт</label>
+                <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-secondary);">
+                  ${bizState.workPhotos.length} / ${pro ? 15 : 2} фото (${pro ? 'Pro' : 'Free'})
+                </span>
+              </div>
+              <input id="biz-photos-input" type="file" accept="image/jpeg,image/png,image/webp" multiple class="input" style="padding: 8px 12px;" />
+              ${bizState.workPhotos.length ? `
+                <div class="upload-preview-grid">
+                  ${bizState.workPhotos.map((item, idx) => `
+                    <div class="upload-thumb">
+                      <img src="${escapeHtml(item.previewUrl)}" alt="Фото роботи ${idx + 1}" />
+                      <button type="button" class="upload-thumb-remove" data-remove-work-photo="${idx}" aria-label="Видалити фото">✕</button>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : `<p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">На безкоштовному тарифі до 2 фото, на Business Pro — до 15 фото.</p>`}
+            </div>
+
+            <div class="field">
               <label class="field-label" for="biz-tariff">Тариф розміщення</label>
               <select id="biz-tariff" class="select">
-                <option value="free" ${bizState.tariffPlan === 'free' ? 'selected' : ''}>Free (0 грн — 1 послуга)</option>
-                <option value="pro-monthly" ${bizState.tariffPlan === 'pro-monthly' ? 'selected' : ''}>Business Pro — 199 грн/міс</option>
-                <option value="pro-yearly" ${bizState.tariffPlan === 'pro-yearly' ? 'selected' : ''}>Business Pro — 1 800 грн/рік</option>
+                <option value="free" ${bizState.tariffPlan === 'free' ? 'selected' : ''}>Free (0 грн — 1 послуга, до 2 фото)</option>
+                <option value="pro-monthly" ${bizState.tariffPlan === 'pro-monthly' ? 'selected' : ''}>Business Pro — 199 грн/міс на 3 міс (далі 299 грн/міс)</option>
+                <option value="pro-yearly" ${bizState.tariffPlan === 'pro-yearly' ? 'selected' : ''}>Business Pro — 2 990 грн/рік</option>
               </select>
             </div>
 
@@ -210,7 +256,7 @@ export function initBusinessModule(containerEl) {
                 <span class="badge ${pro ? 'badge-pro' : 'badge-locked'}">
                   ${pro ? 'Розширені поля Business Pro' : `${LOCK_ICON_SVG} Поля Business Pro`}
                 </span>
-                ${!pro ? `<button type="button" class="btn btn-soft btn-sm" id="unlock-pro-fields-btn">Розблокувати Pro</button>` : ''}
+                ${!pro ? `<button type="button" class="btn btn-soft btn-sm" id="unlock-pro-fields-btn">Перейти на Business Pro</button>` : ''}
               </div>
 
               <div class="form-grid-2">
@@ -233,6 +279,26 @@ export function initBusinessModule(containerEl) {
                   <label class="field-label" for="biz-certificates">Досвід / сертифікати (через кому)</label>
                   <input id="biz-certificates" type="text" class="input" value="${escapeHtml(d.certificatesText || '')}" ${pro ? '' : 'disabled'} />
                 </div>
+              </div>
+
+              <div class="field" style="margin-top: 10px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                  <label class="field-label" for="biz-cert-photos-input">Фото сертифікатів / дипломів</label>
+                  <span style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary);">
+                    ${bizState.certPhotos.length} / 15 фото
+                  </span>
+                </div>
+                <input id="biz-cert-photos-input" type="file" accept="image/jpeg,image/png,image/webp" multiple class="input" style="padding: 8px 12px;" ${pro ? '' : 'disabled'} />
+                ${pro && bizState.certPhotos.length ? `
+                  <div class="upload-preview-grid">
+                    ${bizState.certPhotos.map((item, idx) => `
+                      <div class="upload-thumb">
+                        <img src="${escapeHtml(item.previewUrl)}" alt="Сертифікат ${idx + 1}" />
+                        <button type="button" class="upload-thumb-remove" data-remove-cert-photo="${idx}" aria-label="Видалити сертифікат">✕</button>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
               </div>
 
               <div class="form-grid-3" style="margin-top: 10px;">
@@ -260,16 +326,16 @@ export function initBusinessModule(containerEl) {
         <!-- Right column: Current tariff & My publications -->
         <div style="display: flex; flex-direction: column; gap: 18px;">
           <article class="surface-soft">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
-              <strong>Ваш поточний тариф: ${pro ? 'Business Pro' : 'Free'}</strong>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
+              <strong>Ваш поточний тариф: ${pro ? (bizState.tariffPlan === 'pro-yearly' ? 'Business Pro (Річна)' : 'Business Pro (Помісячна)') : 'Free'}</strong>
               <button type="button" class="btn btn-secondary btn-sm" style="white-space: nowrap;" id="quick-toggle-pro">
-                ${pro ? 'Перемкнути на Free' : 'Активувати Pro'}
+                ${pro ? 'Перемкнути на Free' : 'Перейти на Business Pro'}
               </button>
             </div>
             <p style="font-size: 0.88rem; color: var(--text-secondary);">
               ${pro
-                ? 'Без обмежень за кількістю послуг, пріоритет зверху у своєму районі, позначка PRO, галерея до 15 фото, Google Maps та базова статистика переглядів.'
-                : 'Безкоштовний тариф (0 грн) дозволяє опублікувати лише 1 послугу та до 2 фото. Для повного прайс-листа та пріоритету оберіть Business Pro (199 грн/міс або 1 800 грн/рік).'}
+                ? 'Без обмежень за кількістю послуг, пріоритет зверху у своєму районі, позначка PRO, до 15 фото робіт, фото сертифікатів, Google Maps та статистика переглядів.'
+                : 'Безкоштовний тариф (0 грн) дозволяє опублікувати 1 послугу та до 2 фото. Акція для перших 100 підприємців: Business Pro за 199 грн/міс на 3 місяці (далі 299 грн/міс) або 2 990 грн/рік.'}
             </p>
           </article>
 
@@ -317,13 +383,85 @@ export function initBusinessModule(containerEl) {
     `;
   }
 
+  function openProSubscriptionModal() {
+    let selectedPlan = bizState.tariffPlan === 'pro-yearly' ? 'pro-yearly' : 'pro-monthly';
+
+    const renderModal = () => {
+      openModal(`
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px;">
+          <div>
+            <span class="badge badge-pro">Акція · перші 100 підприємців</span>
+            <h2 style="font-size: 1.35rem; margin-top: 6px;">Оберіть підписку Business Pro</h2>
+            <p style="font-size: 0.88rem; color: var(--text-secondary); margin-top: 2px;">Оберіть помісячну акційну або річну підписку для доступу до всіх PRO-можливостей</p>
+          </div>
+          <button type="button" class="btn btn-soft btn-sm" data-close-modal aria-label="Закрити">✕</button>
+        </div>
+
+        <div class="tariffs-grid" style="margin-bottom: 16px;">
+          <button type="button" class="sub-plan-card ${selectedPlan === 'pro-monthly' ? 'is-selected' : ''}" data-sub-plan="pro-monthly">
+            <div class="tariff-plan-head" style="width: 100%;">
+              <span class="tariff-plan-name">Помісячна підписка</span>
+              <span class="badge badge-ok">Акція · перші 100</span>
+            </div>
+            <div class="tariff-plan-price">199 грн/міс <span>на перші 3 місяці</span></div>
+            <p style="font-size: 0.86rem; color: var(--text-secondary); line-height: 1.45;">
+              Далі стандартна ціна — <strong>299 грн/міс</strong>. Ідеально, щоб спробувати PRO за акційною ціною.
+            </p>
+          </button>
+
+          <button type="button" class="sub-plan-card ${selectedPlan === 'pro-yearly' ? 'is-selected' : ''}" data-sub-plan="pro-yearly">
+            <div class="tariff-plan-head" style="width: 100%;">
+              <span class="tariff-plan-name">Річна підписка</span>
+              <span class="badge">На 12 місяців</span>
+            </div>
+            <div class="tariff-plan-price">2 990 грн/рік <span>звичайна ціна за рік</span></div>
+            <p style="font-size: 0.86rem; color: var(--text-secondary); line-height: 1.45;">
+              Оплата одразу за весь рік за фіксованою ціною <strong>2 990 грн/рік</strong>.
+            </p>
+          </button>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-soft btn-sm" id="sub-back-tariffs">← До порівняння тарифів</button>
+          <button type="button" class="btn btn-primary" id="confirm-pro-sub-btn">
+            Підключити (${selectedPlan === 'pro-monthly' ? '199 грн/міс на 3 міс' : '2 990 грн/рік'})
+          </button>
+        </div>
+      `);
+
+      document.querySelectorAll('[data-sub-plan]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedPlan = btn.dataset.subPlan;
+          renderModal();
+        });
+      });
+
+      document.getElementById('sub-back-tariffs')?.addEventListener('click', openTariffsModal);
+
+      document.getElementById('confirm-pro-sub-btn')?.addEventListener('click', () => {
+        bizState.tariffPlan = selectedPlan;
+        bizState.error = '';
+        bizState.isLimitError = false;
+        closeModal();
+        showToast(
+          selectedPlan === 'pro-monthly'
+            ? 'Активовано Business Pro (Помісячна: 199 грн/міс на 3 міс, далі 299 грн/міс).'
+            : 'Активовано Business Pro (Річна: 2 990 грн/рік).'
+        );
+        render();
+      });
+    };
+
+    renderModal();
+  }
+
   function openTariffsModal() {
     const pro = isProActive();
     openModal(`
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
         <div>
           <h2 style="font-size: 1.35rem;">Тарифи GuideMe Business</h2>
-          <p style="font-size: 0.88rem; color: var(--text-secondary); margin-top: 2px;">Оберіть формат розміщення для тестування кабінету</p>
+          <p style="font-size: 0.88rem; color: var(--text-secondary); margin-top: 2px;">Порівняння безкоштовного та акційного PRO-розміщення</p>
         </div>
         <button type="button" class="btn btn-soft btn-sm" data-close-modal aria-label="Закрити">✕</button>
       </div>
@@ -339,7 +477,7 @@ export function initBusinessModule(containerEl) {
             <li>1 опублікована послуга</li>
             <li>Стандартне місце у пошуку</li>
             <li>Район, адреса або «Виїзд на дім»</li>
-            <li>Телефон текстом та до 2 фото</li>
+            <li>Телефон текстом та до 2 фото робіт</li>
             <li>Відгуки клієнтів (перегляд)</li>
           </ul>
           <div class="tariff-plan-foot">
@@ -353,21 +491,23 @@ export function initBusinessModule(containerEl) {
         <section class="tariff-plan-card is-pro ${pro ? 'is-current' : ''}">
           <div class="tariff-plan-head">
             <span class="tariff-plan-name">Business Pro</span>
-            <span class="badge badge-pro">PRO</span>
+            <span class="badge badge-pro">Акція · перші 100</span>
           </div>
-          <div class="tariff-plan-price">199 грн/міс <span>або 1 800 грн/рік</span></div>
+          <div class="tariff-plan-price">
+            199 грн/міс <span>на 3 міс, далі 299 грн/міс · або 2 990 грн/рік</span>
+          </div>
           <ul class="tariff-plan-list">
             <li><strong>Безліміт</strong> послуг і повний прайс</li>
             <li><strong>Пріоритет зверху</strong> у своєму районі</li>
             <li>Google Maps та кнопка маршруту</li>
             <li>Клікабельні Telegram, Instagram, Viber + графік</li>
-            <li>До 15 фото, сертифікати, відповіді на відгуки</li>
+            <li>До 15 фото робіт, сертифікати з фото, відповіді</li>
             <li>Плашка «Акція / Спецпропозиція» та перегляди</li>
           </ul>
           <div class="tariff-plan-foot">
             ${pro
-              ? '<span class="tariff-status-note">Тариф Business Pro активний</span>'
-              : '<button type="button" class="btn btn-primary btn-sm" id="modal-select-pro" style="width: 100%;">Увімкнути Business Pro</button>'
+              ? '<button type="button" class="btn btn-secondary btn-sm" id="modal-select-pro" style="width: 100%;">Змінити підписку</button>'
+              : '<button type="button" class="btn btn-primary btn-sm" id="modal-select-pro" style="width: 100%;">Перейти на Business Pro</button>'
             }
           </div>
         </section>
@@ -375,14 +515,13 @@ export function initBusinessModule(containerEl) {
     `);
 
     document.getElementById('modal-select-pro')?.addEventListener('click', () => {
-      bizState.tariffPlan = 'pro-monthly';
-      closeModal();
-      showToast('Активовано тариф Business Pro.');
-      render();
+      bizState.draft = readDraftFromDom();
+      openProSubscriptionModal();
     });
 
     document.getElementById('modal-select-free')?.addEventListener('click', () => {
       bizState.tariffPlan = 'free';
+      bizState.workPhotos = bizState.workPhotos.slice(0, 2);
       closeModal();
       showToast('Увімкнено тариф Free.');
       render();
@@ -412,17 +551,81 @@ export function initBusinessModule(containerEl) {
   }
 
   function bindEvents() {
-    containerEl.querySelector('#open-tariffs-modal')?.addEventListener('click', openTariffsModal);
-    containerEl.querySelector('#unlock-pro-fields-btn')?.addEventListener('click', openTariffsModal);
-    containerEl.querySelector('#biz-limit-tariffs-btn')?.addEventListener('click', openTariffsModal);
+    containerEl.querySelector('#open-tariffs-modal')?.addEventListener('click', () => {
+      bizState.draft = readDraftFromDom();
+      openTariffsModal();
+    });
+    containerEl.querySelector('#unlock-pro-fields-btn')?.addEventListener('click', () => {
+      bizState.draft = readDraftFromDom();
+      openProSubscriptionModal();
+    });
+    containerEl.querySelector('#biz-limit-tariffs-btn')?.addEventListener('click', () => {
+      bizState.draft = readDraftFromDom();
+      openProSubscriptionModal();
+    });
 
     containerEl.querySelector('#quick-toggle-pro')?.addEventListener('click', () => {
       bizState.draft = readDraftFromDom();
-      bizState.tariffPlan = isProActive() ? 'free' : 'pro-monthly';
-      bizState.error = '';
-      bizState.isLimitError = false;
-      showToast(isProActive() ? 'Активовано тариф Business Pro.' : 'Увімкнено тариф Free.');
+      if (isProActive()) {
+        bizState.tariffPlan = 'free';
+        bizState.workPhotos = bizState.workPhotos.slice(0, 2);
+        bizState.error = '';
+        bizState.isLimitError = false;
+        showToast('Увімкнено тариф Free.');
+        render();
+      } else {
+        openProSubscriptionModal();
+      }
+    });
+
+    containerEl.querySelector('#biz-photos-input')?.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      bizState.draft = readDraftFromDom();
+      const maxAllowed = isProActive() ? 15 : 2;
+      const slotsLeft = Math.max(0, maxAllowed - bizState.workPhotos.length);
+      if (slotsLeft === 0) {
+        showToast(isProActive() ? 'Досягнуто ліміту в 15 фото.' : 'На тарифі Free можна додати лише до 2 фото. Перейдіть на Business Pro для до 15 фото.');
+        e.target.value = '';
+        return;
+      }
+      if (files.length > slotsLeft) {
+        showToast(`Додано перші ${slotsLeft} фото (ліміт ${maxAllowed} фото для поточного тарифу).`);
+      }
+      const chosen = files.slice(0, slotsLeft);
+      for (const f of chosen) {
+        const previewUrl = await fileToCompressedDataUrl(f);
+        bizState.workPhotos.push({ file: f, previewUrl });
+      }
       render();
+    });
+
+    containerEl.querySelector('#biz-cert-photos-input')?.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length || !isProActive()) return;
+      bizState.draft = readDraftFromDom();
+      const slotsLeft = Math.max(0, 15 - bizState.certPhotos.length);
+      for (const f of files.slice(0, slotsLeft)) {
+        const previewUrl = await fileToCompressedDataUrl(f);
+        bizState.certPhotos.push({ file: f, previewUrl });
+      }
+      render();
+    });
+
+    containerEl.querySelectorAll('[data-remove-work-photo]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        bizState.draft = readDraftFromDom();
+        bizState.workPhotos.splice(Number(btn.dataset.removeWorkPhoto), 1);
+        render();
+      });
+    });
+
+    containerEl.querySelectorAll('[data-remove-cert-photo]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        bizState.draft = readDraftFromDom();
+        bizState.certPhotos.splice(Number(btn.dataset.removeCertPhoto), 1);
+        render();
+      });
     });
 
     containerEl.querySelector('#biz-category')?.addEventListener('change', (e) => {
@@ -439,6 +642,9 @@ export function initBusinessModule(containerEl) {
     containerEl.querySelector('#biz-tariff')?.addEventListener('change', (e) => {
       bizState.draft = readDraftFromDom();
       bizState.tariffPlan = e.target.value;
+      if (!isProActive() && bizState.workPhotos.length > 2) {
+        bizState.workPhotos = bizState.workPhotos.slice(0, 2);
+      }
       bizState.error = '';
       bizState.isLimitError = false;
       render();
@@ -466,40 +672,59 @@ export function initBusinessModule(containerEl) {
         ? draft.certificatesText.split(/[\n,;]+/).map((s) => s.trim()).filter(Boolean)
         : [];
 
-      const payload = {
-        ownerId: getOwnerId(),
-        businessName: draft.businessName.trim(),
-        title: draft.title.trim(),
-        category: containerEl.querySelector('#biz-category').value,
-        subCategory: draft.subCategory || '',
-        district: draft.district,
-        address: draft.address.trim() || null,
-        homeVisit: draft.homeVisit,
-        priceFrom,
-        priceTo,
-        phone: draft.phone.trim(),
-        description: draft.description.trim(),
-        isPro: pro,
-        certificates: certs,
-        googleMapsUrl: pro ? (draft.googleMapsUrl.trim() || null) : null,
-        schedule: pro ? (draft.schedule.trim() || null) : null,
-        promoText: pro ? (draft.promoText.trim() || null) : null,
-        socialLinks: pro && (tg || ig || vb)
-          ? {
-              telegram: tg || null,
-              instagram: ig || null,
-              viber: vb || null
-            }
-          : null
-      };
-
       bizState.submitting = true;
       bizState.error = '';
       bizState.isLimitError = false;
       render();
+
       try {
+        const resolveUploads = async (items, maxCount) => {
+          const subset = items.slice(0, maxCount);
+          const filesToUpload = subset.map((it) => it.file).filter(Boolean);
+          if (!filesToUpload.length) return [];
+          try {
+            return await api.uploadServiceImages(filesToUpload);
+          } catch {
+            return subset.map((it) => it.previewUrl).filter(Boolean);
+          }
+        };
+
+        const uploadedImages = await resolveUploads(bizState.workPhotos, pro ? 15 : 2);
+        const uploadedCertImages = pro ? await resolveUploads(bizState.certPhotos, 15) : [];
+
+        const payload = {
+          ownerId: getOwnerId(),
+          businessName: draft.businessName.trim(),
+          title: draft.title.trim(),
+          category: containerEl.querySelector('#biz-category').value,
+          subCategory: draft.subCategory || '',
+          district: draft.district,
+          address: draft.address.trim() || null,
+          homeVisit: draft.homeVisit,
+          priceFrom,
+          priceTo,
+          phone: draft.phone.trim(),
+          description: draft.description.trim(),
+          isPro: pro,
+          images: uploadedImages,
+          certificates: certs,
+          certificateImages: uploadedCertImages,
+          googleMapsUrl: pro ? (draft.googleMapsUrl.trim() || null) : null,
+          schedule: pro ? (draft.schedule.trim() || null) : null,
+          promoText: pro ? (draft.promoText.trim() || null) : null,
+          socialLinks: pro && (tg || ig || vb)
+            ? {
+                telegram: tg || null,
+                instagram: ig || null,
+                viber: vb || null
+              }
+            : null
+        };
+
         await api.createService(payload);
         bizState.draft = null;
+        bizState.workPhotos = [];
+        bizState.certPhotos = [];
         showToast('Послугу опубліковано!');
         window.dispatchEvent(new CustomEvent('guideme:services-updated'));
         await loadMyServices();

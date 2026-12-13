@@ -9,6 +9,7 @@ public class ServicesRepository
 {
     private const string DefaultOwnerId = "demo-user";
     private const int FreeImagesLimit = 2;
+    private const int ProImagesLimit = 15;
 
     private readonly string _filePath;
     private readonly object _lock = new();
@@ -133,6 +134,10 @@ public class ServicesRepository
             {
                 images = images.Take(FreeImagesLimit).ToList();
             }
+            else if (request.IsPro && images.Count > ProImagesLimit)
+            {
+                images = images.Take(ProImagesLimit).ToList();
+            }
 
             var address = string.IsNullOrWhiteSpace(request.Address) ? null : request.Address.Trim();
 
@@ -140,6 +145,7 @@ public class ServicesRepository
             SocialLinks? socialLinks = null;
             string? schedule = null;
             List<string> certificates = [];
+            List<string> certificateImages = [];
             string? promoText = null;
 
             if (request.IsPro)
@@ -172,6 +178,11 @@ public class ServicesRepository
                     .Where(c => !string.IsNullOrWhiteSpace(c))
                     .Select(c => c.Trim())
                     .ToList();
+                certificateImages = (request.CertificateImages ?? [])
+                    .Where(p => !string.IsNullOrWhiteSpace(p))
+                    .Select(p => p.Trim())
+                    .Take(ProImagesLimit)
+                    .ToList();
                 promoText = string.IsNullOrWhiteSpace(request.PromoText) ? null : request.PromoText.Trim();
             }
 
@@ -194,6 +205,7 @@ public class ServicesRepository
                 Description = request.Description?.Trim() ?? string.Empty,
                 Images = images,
                 Certificates = certificates,
+                CertificateImages = certificateImages,
                 GoogleMapsUrl = googleMapsUrl,
                 PromoText = promoText,
                 IsPro = request.IsPro,
@@ -328,6 +340,7 @@ public class ServicesRepository
             {
                 service.Images ??= [];
                 service.Certificates ??= [];
+                service.CertificateImages ??= [];
                 service.Reviews ??= [];
             }
         }
@@ -380,6 +393,7 @@ public class ServicesRepository
             Description = source.Description,
             Images = [.. (source.Images ?? [])],
             Certificates = [.. (source.Certificates ?? [])],
+            CertificateImages = [.. (source.CertificateImages ?? [])],
             GoogleMapsUrl = source.GoogleMapsUrl,
             PromoText = source.PromoText,
             IsPro = source.IsPro,

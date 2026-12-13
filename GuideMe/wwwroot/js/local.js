@@ -330,10 +330,11 @@ export function initLocalModule(containerEl) {
       const certList = Array.isArray(svc.certificates)
         ? svc.certificates.filter(Boolean)
         : (svc.certificates ? [svc.certificates] : (svc.portfolioNote ? [svc.portfolioNote] : []));
+      const certImages = Array.isArray(svc.certificateImages) ? svc.certificateImages.filter(Boolean) : [];
       const contactPhone = svc.phone || svc.contacts || '';
       const phoneClean = String(contactPhone).replace(/[^\d+]/g, '');
       const fallbackImg = getFallbackCoverForCategory(svc.category);
-      const images = Array.isArray(svc.images) && svc.images.length ? svc.images : [getCoverForService(svc)];
+      const images = (Array.isArray(svc.images) && svc.images.length ? svc.images.filter(Boolean) : [getCoverForService(svc)]).slice(0, 15);
       const socialLinks = svc.socialLinks || {};
       const socialButtons = [
         socialLinks.telegram ? { label: 'Telegram', href: formatSocialHref('telegram', socialLinks.telegram) } : null,
@@ -351,21 +352,28 @@ export function initLocalModule(containerEl) {
         </div>
 
         <img
+          id="svc-gallery-main"
           src="${escapeHtml(images[0])}"
           alt="${escapeHtml(svc.title)}"
           onerror="this.onerror=null;this.src='${escapeHtml(fallbackImg)}'"
-          style="width: 100%; height: 190px; object-fit: cover; border-radius: var(--radius-md); margin-bottom: ${images.length > 1 ? '8px' : '14px'};"
+          style="width: 100%; height: 240px; object-fit: cover; border-radius: var(--radius-md); margin-bottom: ${images.length > 1 ? '10px' : '14px'}; border: 1px solid var(--border-subtle);"
         />
 
         ${images.length > 1 ? `
-          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
-            ${images.slice(1, 6).map((imgUrl, idx) => `
-              <img
-                src="${escapeHtml(imgUrl)}"
-                alt="${escapeHtml(svc.title)} — фото ${idx + 2}"
-                onerror="this.style.display='none'"
-                style="width: 68px; height: 52px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border-subtle);"
-              />
+          <div class="gallery-thumbs" id="svc-gallery-thumbs" aria-label="Фото готових робіт (${images.length})">
+            ${images.map((imgUrl, idx) => `
+              <button
+                type="button"
+                class="gallery-thumb ${idx === 0 ? 'is-active' : ''}"
+                data-gallery-src="${escapeHtml(imgUrl)}"
+                aria-label="Переглянути фото роботи ${idx + 1}"
+              >
+                <img
+                  src="${escapeHtml(imgUrl)}"
+                  alt="${escapeHtml(svc.title)} — фото ${idx + 1}"
+                  onerror="this.closest('.gallery-thumb').style.display='none'"
+                />
+              </button>
             `).join('')}
           </div>
         ` : ''}
@@ -397,12 +405,33 @@ export function initLocalModule(containerEl) {
             </div>
           ` : ''}
           ${svc.bookingMethod ? `<div><strong>Запис:</strong> ${escapeHtml(svc.bookingMethod)}</div>` : ''}
-          ${certList.length ? `
+          ${(certList.length || certImages.length) ? `
             <div>
               <strong>Досвід та сертифікати:</strong>
-              <ul style="margin: 4px 0 0; padding-left: 18px;">
-                ${certList.map((c) => `<li>${escapeHtml(c)}</li>`).join('')}
-              </ul>
+              ${certList.length ? `
+                <ul style="margin: 4px 0 0; padding-left: 18px;">
+                  ${certList.map((c) => `<li>${escapeHtml(c)}</li>`).join('')}
+                </ul>
+              ` : ''}
+              ${certImages.length ? `
+                <div class="cert-photos-grid" aria-label="Фото сертифікатів">
+                  ${certImages.map((imgUrl, idx) => `
+                    <a
+                      class="cert-photo-card"
+                      href="${escapeHtml(imgUrl)}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Відкрити фото сертифіката ${idx + 1}"
+                    >
+                      <img
+                        src="${escapeHtml(imgUrl)}"
+                        alt="Сертифікат ${idx + 1}"
+                        onerror="this.closest('.cert-photo-card').style.display='none'"
+                      />
+                    </a>
+                  `).join('')}
+                </div>
+              ` : ''}
             </div>
           ` : ''}
           ${(svc.googleMapsUrl || socialButtons.length) ? `
@@ -466,6 +495,20 @@ export function initLocalModule(containerEl) {
           <button type="submit" class="btn btn-primary btn-sm" style="align-self: flex-start;">Опублікувати відгук</button>
         </form>
       `);
+
+      const mainGalleryImg = document.getElementById('svc-gallery-main');
+      const thumbButtons = Array.from(document.querySelectorAll('#svc-gallery-thumbs .gallery-thumb'));
+      if (mainGalleryImg && thumbButtons.length) {
+        thumbButtons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextSrc = btn.getAttribute('data-gallery-src');
+            if (!nextSrc) return;
+            mainGalleryImg.src = nextSrc;
+            thumbButtons.forEach((b) => b.classList.remove('is-active'));
+            btn.classList.add('is-active');
+          });
+        });
+      }
 
       const ratingLabels = ['', '1 — Не рекомендую', '2 — Погано', '3 — Задовільно', '4 — Добре', '5 — Відмінно'];
       const ratingInput = document.getElementById('rev-rating');
