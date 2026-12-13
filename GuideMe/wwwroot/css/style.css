@@ -352,8 +352,9 @@ button, input, select, textarea {
 }
 
 .hero-banner h1 {
-  font-size: clamp(1.65rem, 3.8vw, 2.55rem);
+  font-size: clamp(1.48rem, 3.1vw, 2.15rem);
   font-weight: 800;
+  line-height: 1.18;
   margin-bottom: 10px;
 }
 
@@ -1998,4 +1999,24 @@ select.select.sr-only {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.tariff-readonly-box {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-soft);
+}
+
+.tariff-readonly-box.is-pro {
+  border-color: rgba(128, 80, 90, 0.35);
+  background: #fdf9f8;
+}
+
+.badge-free {
+  background: var(--burgundy-tint);
+  color: var(--burgundy-deep);
 }

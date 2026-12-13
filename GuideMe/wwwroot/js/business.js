@@ -243,12 +243,10 @@ export function initBusinessModule(containerEl) {
             </div>
 
             <div class="field">
-              <label class="field-label" for="biz-tariff">Тариф розміщення</label>
-              <select id="biz-tariff" class="select">
-                <option value="free" ${bizState.tariffPlan === 'free' ? 'selected' : ''}>Free (0 грн — 1 послуга, до 2 фото)</option>
-                <option value="pro-monthly" ${bizState.tariffPlan === 'pro-monthly' ? 'selected' : ''}>Business Pro — 199 грн/міс на 3 міс (далі 299 грн/міс)</option>
-                <option value="pro-yearly" ${bizState.tariffPlan === 'pro-yearly' ? 'selected' : ''}>Business Pro — 2 990 грн/рік</option>
-              </select>
+              <span class="field-label">Тариф розміщення</span>
+              <div class="tariff-readonly-box ${pro ? 'is-pro' : ''}" id="biz-tariff-display" aria-live="polite">
+                <span class="badge ${pro ? 'badge-pro' : 'badge-free'}">${pro ? 'Business Pro' : 'Free'}</span>
+              </div>
             </div>
 
             <div class="pro-fields-box ${pro ? '' : 'is-locked'}">
@@ -637,17 +635,6 @@ export function initBusinessModule(containerEl) {
         subSel.innerHTML = catObj.subcategories.map((sub) => `<option value="${escapeHtml(sub)}">${escapeHtml(sub)}</option>`).join('');
         enhanceCustomSelects(containerEl);
       }
-    });
-
-    containerEl.querySelector('#biz-tariff')?.addEventListener('change', (e) => {
-      bizState.draft = readDraftFromDom();
-      bizState.tariffPlan = e.target.value;
-      if (!isProActive() && bizState.workPhotos.length > 2) {
-        bizState.workPhotos = bizState.workPhotos.slice(0, 2);
-      }
-      bizState.error = '';
-      bizState.isLimitError = false;
-      render();
     });
 
     containerEl.querySelector('#biz-create-form')?.addEventListener('submit', async (e) => {
