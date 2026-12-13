@@ -118,7 +118,7 @@
     import { initDocsModule } from '/js/docs.js';
     import { initLocalModule } from '/js/local.js';
     import { initBusinessModule } from '/js/business.js';
-    import { getAccount, initAccountModule, openAccountModal } from '/js/account.js';
+    import { getAccount, initAccountModule, openAccountModal, upgradeToBusinessAccount } from '/js/account.js';
     import { showToast } from '/js/api.js';
 
     const existingAcc = getAccount();
@@ -238,8 +238,12 @@
       const user = getAccount();
       if (user?.role === 'business') {
         setTab('business');
+      } else if (user) {
+        upgradeToBusinessAccount();
+        setTab('business');
+        showToast('Статус змінено на «Підприємець». Вітаємо в кабінеті!');
       } else {
-        showToast(user ? 'Змініть роль на «Підприємець» у профілі.' : 'Зареєструйтеся як підприємець, щоб відкрити кабінет.');
+        showToast('Зареєструйтеся як підприємець, щоб відкрити кабінет.');
         openAccountModal('profile', 'business');
       }
     });

@@ -42,6 +42,20 @@ export function logoutAccount() {
   window.dispatchEvent(new CustomEvent('guideme:account-changed', { detail: null }));
 }
 
+export function upgradeToBusinessAccount() {
+  const user = getAccount();
+  if (!user) return null;
+  if (user.role === 'business' && user.ownerId) return user;
+  const updated = {
+    ...user,
+    role: 'business',
+    ownerId: user.ownerId || buildOwnerId(user.contact || user.name),
+    businessName: user.businessName || user.name || ''
+  };
+  saveAccount(updated);
+  return updated;
+}
+
 export function getFavoriteIds() {
   try {
     return JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]');
