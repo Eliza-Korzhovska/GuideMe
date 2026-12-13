@@ -127,7 +127,7 @@ export function initLocalModule(containerEl) {
       <div class="section-top">
         <div>
           <h2>Локальні послуги Житомира</h2>
-          <p style="color: var(--text-secondary);">Перевірені майстри, ринки та побутові сервіси у вашому районі.</p>
+          <p style="color: var(--text-secondary);">Локальні майстри, ринки та побутові сервіси у вашому районі.</p>
         </div>
         <button type="button" class="btn btn-secondary btn-sm filters-toggle-btn" id="toggle-mobile-filters">
           ${localState.filtersOpenMobile ? 'Сховати фільтри' : 'Фільтри'}
