@@ -6,6 +6,16 @@ const DOCS_PROGRESS_KEY = 'guideme_docs_progress_v1';
 
 let cachedDistricts = ['Центр', 'Богунія', 'Польова', 'Крошня', 'Мальованка', 'Корбутівка', 'Мар’янівка', 'Смолянка', 'Вокзал'];
 
+function buildOwnerId(contact) {
+  const raw = String(contact || '').trim().toLowerCase();
+  if (!raw) return `biz-${Date.now().toString(36)}`;
+  let hash = 0;
+  for (let i = 0; i < raw.length; i += 1) {
+    hash = ((hash << 5) - hash + raw.charCodeAt(i)) | 0;
+  }
+  return `biz-${Math.abs(hash).toString(36)}`;
+}
+
 export function getAccount() {
   try {
     return JSON.parse(localStorage.getItem(ACCOUNT_KEY) || 'null');
@@ -30,6 +40,20 @@ export function logoutAccount() {
     // Ignore
   }
   window.dispatchEvent(new CustomEvent('guideme:account-changed', { detail: null }));
+}
+
+export function upgradeToBusinessAccount() {
+  const user = getAccount();
+  if (!user) return null;
+  if (user.role === 'business' && user.ownerId) return user;
+  const updated = {
+    ...user,
+    role: 'business',
+    ownerId: user.ownerId || buildOwnerId(user.contact || user.name),
+    businessName: user.businessName || user.name || ''
+  };
+  saveAccount(updated);
+  return updated;
 }
 
 export function getFavoriteIds() {
@@ -138,17 +162,10 @@ function renderAuthModal(mode = 'login', selectedRole = 'resident') {
             ${cachedDistricts.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('')}
           </select>
         </div>
-        ${mode === 'register' ? `
-          <div class="field">
-            <label class="field-label" for="acc-pass">Пароль</label>
-            <input id="acc-pass" type="password" minlength="4" class="input" />
-          </div>
-        ` : `
-          <div class="field">
-            <label class="field-label" for="acc-pass">Пароль (необов'язково для швидкого входу)</label>
-            <input id="acc-pass" type="password" class="input" />
-          </div>
-        `}
+        <div class="field">
+          <label class="field-label" for="acc-pass">Пароль</label>
+          <input id="acc-pass" type="password" ${mode === 'register' ? 'minlength="4"' : ''} class="input" />
+        </div>
       </div>
 
       <button type="submit" class="btn btn-primary">${mode === 'login' ? 'Увійти' : 'Створити профіль'}</button>
@@ -165,13 +182,14 @@ function renderAuthModal(mode = 'login', selectedRole = 'resident') {
 
   document.getElementById('acc-auth-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
+    const contact = document.getElementById('acc-contact').value.trim();
     const user = {
       name: document.getElementById('acc-name').value.trim(),
-      contact: document.getElementById('acc-contact').value.trim(),
+      contact,
       role: selectedRole,
-      ownerId: selectedRole === 'business' ? 'demo-user' : '',
+      ownerId: selectedRole === 'business' ? buildOwnerId(contact) : '',
       district: document.getElementById('acc-district').value,
-      businessName: document.getElementById('acc-biz-name')?.value.trim() || ''
+      businessName: selectedRole === 'business' ? (document.getElementById('acc-biz-name')?.value.trim() || '') : ''
     };
     saveAccount(user);
     closeModal();
@@ -271,8 +289,8 @@ export function initAccountModule(containerEl) {
               </div>
             </div>
 
-            <div class="field">
-              <label class="field-label" for="prof-biz">Назва бізнесу (для ролі підприємця)</label>
+            <div class="field" id="prof-biz-field" ${user.role === 'business' ? '' : 'hidden'}>
+              <label class="field-label" for="prof-biz">Назва бізнесу</label>
               <input id="prof-biz" type="text" class="input" value="${escapeHtml(user.businessName || '')}" />
             </div>
 
@@ -343,16 +361,22 @@ export function initAccountModule(containerEl) {
       showToast('Ви вийшли з акаунта.');
     });
 
+    containerEl.querySelector('#prof-role')?.addEventListener('change', (e) => {
+      const bizField = containerEl.querySelector('#prof-biz-field');
+      if (bizField) bizField.hidden = e.target.value !== 'business';
+    });
+
     containerEl.querySelector('#acc-profile-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const nextRole = containerEl.querySelector('#prof-role').value;
+      const contact = containerEl.querySelector('#prof-contact').value.trim();
       const updated = {
         name: containerEl.querySelector('#prof-name').value.trim(),
-        contact: containerEl.querySelector('#prof-contact').value.trim(),
+        contact,
         role: nextRole,
-        ownerId: nextRole === 'business' ? (user.ownerId || 'demo-user') : '',
+        ownerId: nextRole === 'business' ? (user.ownerId || buildOwnerId(contact)) : '',
         district: containerEl.querySelector('#prof-district').value,
-        businessName: containerEl.querySelector('#prof-biz').value.trim()
+        businessName: nextRole === 'business' ? (containerEl.querySelector('#prof-biz')?.value.trim() || '') : ''
       };
       saveAccount(updated);
       showToast('Профіль оновлено.');

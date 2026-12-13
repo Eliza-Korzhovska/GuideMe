@@ -70,6 +70,9 @@
       "Базовий курс «Ідеальний комбінований манікюр» (2023)",
       "Підвищення кваліфікації «Укріплення гелем без відшарувань» (2025)"
     ],
+    "certificateImages": [
+      "/images/samples/cert-manicure-1.jpg"
+    ],
     "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Житомир,+вул.+Київська,+77",
     "promoText": "-10% на перший візит для клієнтів із GuideMe",
     "isPro": true,
